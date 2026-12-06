@@ -8,13 +8,16 @@ This document outlines the monorepo architecture and phased delivery plan for v1
 
 ```text
 design-for-ai/
+├── AGENTS.md                   # Repository-wide guidelines for AI coding agents
+├── CONTRIBUTING.md             # Open-source contributor guide
 ├── docs/
 │   ├── PRD.md
-│   └── IMPLEMENTATION_PLAN.md
+│   ├── IMPLEMENTATION_PLAN.md
+│   └── assets/                 # SVG logo and light/dark showcase screenshots
 ├── packages/
-│   └── shared/                 # Shared TypeScript types, Zod schemas, canvas action engine, MD/JSON exporter
+│   └── shared/                 # Shared TypeScript types, Zod schemas, layout engine, canvas actions, exporters
 ├── apps/
-│   ├── server/                 # Local Node.js (Hono) server: Project CRUD, exports, CLI adapters & SSE
+│   ├── server/                 # Local Node.js (Hono) server: Project CRUD, exports, cross-platform CLI adapters & SSE
 │   └── web/                    # Vite + React + Tailwind + React Flow studio with EN/TR i18n
 ├── skills/
 │   └── design-for-ai/
@@ -63,9 +66,10 @@ design-for-ai/
 ## 3. v1.0 Verification Checklist
 
 - [x] Single-command local startup (`npm run dev`) starts both server and web studio.
-- [x] Flow groups, mobile/web screens, linked screen instances, and block-level flow arrows work smoothly.
+- [x] Flow groups auto-expand to contain tall screens, and linked screen instances + block-level flow arrows work smoothly.
 - [x] Reusable components can be created, promoted, applied, and highlighted across screens.
 - [x] Open questions list jumps camera focus directly to targets on click.
-- [x] Local Antigravity CLI (`agy`) streams live responses and applies structured canvas actions with Undo support.
+- [x] Local Antigravity CLI (`agy`) streams live responses (folding raw JSON actions into a collapsible status card) and applies structured canvas actions with Undo support.
+- [x] Cross-platform CLI resolution and process cleanup implemented for macOS, Linux, and Windows.
 - [x] Clean `flow.md` + `flow.json` export and `skills/design-for-ai/SKILL.md` are generated.
 - [x] Full English (`en`) and Turkish (`tr`) i18n with zero hardcoded UI text.
