@@ -7,6 +7,8 @@ import { useAppStore } from '../../store/useAppStore';
 export interface FlowGroupNodeData {
   group: FlowGroup;
   openQuestionCount: number;
+  minWidth: number;
+  minHeight: number;
   [key: string]: unknown;
 }
 
@@ -59,7 +61,7 @@ const COLOR_STYLES: Record<
 };
 
 export const FlowGroupNode = memo(function FlowGroupNode({ data, selected }: NodeProps) {
-  const { group, openQuestionCount } = data as FlowGroupNodeData;
+  const { group, openQuestionCount, minWidth, minHeight } = data as FlowGroupNodeData;
   const resizeFlowGroup = useAppStore((s) => s.resizeFlowGroup);
   const style = COLOR_STYLES[group.color] ?? COLOR_STYLES.blue;
 
@@ -71,8 +73,8 @@ export const FlowGroupNode = memo(function FlowGroupNode({ data, selected }: Nod
     >
       <NodeResizer
         isVisible={selected}
-        minWidth={260}
-        minHeight={220}
+        minWidth={Math.max(260, minWidth || 260)}
+        minHeight={Math.max(220, minHeight || 220)}
         lineClassName="!border-indigo-400"
         handleClassName="!h-2.5 !w-2.5 !rounded-sm !bg-indigo-500 !border-white"
         onResizeEnd={(_event, params) => {

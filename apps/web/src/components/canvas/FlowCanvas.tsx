@@ -24,6 +24,7 @@ import {
   Smartphone,
   StickyNote,
 } from 'lucide-react';
+import { computeGroupMinBounds, GROUP_HEADER_SAFE_TOP } from '@design-for-ai/shared';
 import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import { FlowGroupNode } from './FlowGroupNode';
@@ -61,7 +62,29 @@ function CanvasInner() {
   const deleteNote = useAppStore((s) => s.deleteNote);
 
   const [interactionMode, setInteractionMode] = useState<'select' | 'pan'>('select');
+  const [measuredSizes, setMeasuredSizes] = useState<Map<string, { width: number; height: number }>>(
+    () => new Map(),
+  );
   const { setCenter, fitView } = useReactFlow();
+
+  useEffect(() => {
+    setMeasuredSizes(new Map());
+  }, [project?.id]);
+
+  const groupBoundsMap = useMemo(() => {
+    const map = new Map<string, { width: number; height: number; minWidth: number; minHeight: number }>();
+    if (!project) return map;
+    for (const group of project.flowGroups) {
+      const { minWidth, minHeight } = computeGroupMinBounds(project, group.id, measuredSizes);
+      map.set(group.id, {
+        width: Math.max(group.width, minWidth),
+        height: Math.max(group.height, minHeight),
+        minWidth,
+        minHeight,
+      });
+    }
+    return map;
+  }, [project, measuredSizes]);
 
   const derivedNodes = useMemo<Node[]>(() => {
     if (!project) return [];
@@ -75,17 +98,25 @@ function CanvasInner() {
       const openQuestionCount = project.notes.filter(
         (n) => n.status === 'open_question' && n.targetType === 'group' && n.targetId === group.id,
       ).length;
+      const bounds = groupBoundsMap.get(group.id) ?? {
+        width: group.width,
+        height: group.height,
+        minWidth: 260,
+        minHeight: 220,
+      };
 
       return {
         id: `group:${group.id}`,
         type: 'flowGroup',
         position: { x: group.x, y: group.y },
-        style: { width: group.width, height: group.height },
+        style: { width: bounds.width, height: bounds.height },
         selected: selection?.type === 'group' && selection.id === group.id,
         zIndex: 0,
         data: {
           group,
           openQuestionCount,
+          minWidth: bounds.minWidth,
+          minHeight: bounds.minHeight,
         },
       };
     });
@@ -141,7 +172,7 @@ function CanvasInner() {
       }));
 
     return [...groupNodes, ...screenNodes, ...stickyNodes];
-  }, [project, selection, highlightedComponentId]);
+  }, [project, selection, highlightedComponentId, groupBoundsMap]);
 
   const [nodes, setNodes] = useState<Node[]>(derivedNodes);
 
@@ -249,6 +280,38 @@ function CanvasInner() {
 
   const handleNodesChange = useCallback((changes: NodeChange[]) => {
     setNodes((nds) => applyNodeChanges(changes, nds));
+
+    const dimUpdates: Array<{ id: string; width: number; height: number }> = [];
+    for (const ch of changes) {
+      if (
+        ch.type === 'dimensions' &&
+        ch.id.startsWith('pl:') &&
+        ch.dimensions &&
+        ch.dimensions.width > 0 &&
+        ch.dimensions.height > 0
+      ) {
+        dimUpdates.push({
+          id: ch.id,
+          width: Math.ceil(ch.dimensions.width),
+          height: Math.ceil(ch.dimensions.height),
+        });
+      }
+    }
+
+    if (dimUpdates.length > 0) {
+      setMeasuredSizes((prev) => {
+        let changed = false;
+        const next = new Map(prev);
+        for (const u of dimUpdates) {
+          const existing = prev.get(u.id);
+          if (!existing || existing.width !== u.width || existing.height !== u.height) {
+            next.set(u.id, { width: u.width, height: u.height });
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
   }, []);
 
   const handleNodeDragStop = useCallback(
@@ -283,19 +346,18 @@ function CanvasInner() {
 
         const centerX = absX + 130;
         const centerY = absY + 120;
-        const matchedGroup = project.flowGroups.find(
-          (g) =>
-            centerX >= g.x &&
-            centerX <= g.x + g.width &&
-            centerY >= g.y &&
-            centerY <= g.y + g.height,
-        );
+        const matchedGroup = project.flowGroups.find((g) => {
+          const bounds = groupBoundsMap.get(g.id);
+          const gw = bounds?.width ?? g.width;
+          const gh = bounds?.height ?? g.height;
+          return centerX >= g.x && centerX <= g.x + gw && centerY >= g.y && centerY <= g.y + gh;
+        });
 
         if (matchedGroup) {
           movePlacement(
             placementId,
-            absX - matchedGroup.x,
-            Math.max(54, absY - matchedGroup.y),
+            Math.max(24, absX - matchedGroup.x),
+            Math.max(GROUP_HEADER_SAFE_TOP, absY - matchedGroup.y),
             matchedGroup.id,
             true,
           );
@@ -304,7 +366,7 @@ function CanvasInner() {
         }
       }
     },
-    [project, moveFlowGroup, moveNote, movePlacement],
+    [project, groupBoundsMap, moveFlowGroup, moveNote, movePlacement],
   );
 
   const handleConnect = useCallback(

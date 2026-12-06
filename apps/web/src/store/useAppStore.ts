@@ -20,6 +20,8 @@ import {
   UIBlock,
   UIBlockType,
   applyCanvasActions,
+  computeGroupMinBounds,
+  syncFlowGroupBounds,
 } from '@design-for-ai/shared';
 import {
   createProjectApi,
@@ -221,6 +223,7 @@ export const useAppStore = create<AppState>((set, get) => {
     if (!current) return;
     const next = structuredClone(current);
     updater(next);
+    syncFlowGroupBounds(next);
     next.updatedAt = new Date().toISOString();
 
     if (options.recordHistory !== false) {
@@ -514,8 +517,9 @@ export const useAppStore = create<AppState>((set, get) => {
         (d) => {
           const g = d.flowGroups.find((fg) => fg.id === id);
           if (g) {
-            g.width = Math.max(240, Math.round(width));
-            g.height = Math.max(200, Math.round(height));
+            const { minWidth, minHeight } = computeGroupMinBounds(d, id);
+            g.width = Math.max(minWidth, Math.round(width));
+            g.height = Math.max(minHeight, Math.round(height));
           }
         },
         { recordHistory: true },
@@ -559,9 +563,9 @@ export const useAppStore = create<AppState>((set, get) => {
           const group = d.flowGroups.find((g) => g.id === groupId);
           if (group) {
             const siblings = d.placements.filter((p) => p.groupId === groupId);
-            const widthStep = platform === 'web' ? 370 : 300;
+            const widthStep = platform === 'web' ? 420 : 368;
             x = pos?.x ?? 40 + siblings.length * widthStep;
-            y = pos?.y ?? 80;
+            y = pos?.y ?? 76;
             const neededW = x + (platform === 'web' ? 340 : 270) + 40;
             if (neededW > group.width) group.width = neededW;
           }

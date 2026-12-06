@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { syncFlowGroupBounds } from './layout.js';
 import {
   FlowEdgeStyleSchema,
   GroupColorSchema,
@@ -144,8 +145,8 @@ export function applyCanvasActions(
   };
 
   const placeInsideGroup = (groupId: string | null | undefined, platform: 'web' | 'mobile') => {
-    const cardWidth = platform === 'web' ? 320 : 250;
-    const gap = 80;
+    const cardWidth = platform === 'web' ? 320 : 248;
+    const gap = 120;
     if (groupId) {
       const group = next.flowGroups.find((g) => g.id === groupId);
       if (group) {
@@ -396,6 +397,7 @@ export function applyCanvasActions(
     }
   }
 
+  syncFlowGroupBounds(next);
   next.updatedAt = new Date().toISOString();
   return { project: next, summary };
 }
