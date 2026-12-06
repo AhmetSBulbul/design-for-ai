@@ -11,6 +11,10 @@ build/
 # Local user project data (v1 central storage)
 data/projects/
 
+# Local-only agent preferences (never commit)
+AGENTS.local.md
+CLAUDE.local.md
+
 # Environment & OS
 .env
 .env.local
