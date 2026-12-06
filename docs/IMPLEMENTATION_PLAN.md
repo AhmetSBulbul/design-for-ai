@@ -1,10 +1,10 @@
-# Design for AI — Geliştirme Planı (Implementation Plan)
+# Design for AI — Implementation Plan
 
-Bu plan, `docs/PRD.md` kapsamındaki v1.0 sürümünü küçük, test edilebilir ve çalışan fazlar halinde geliştirmek için hazırlanmıştır.
+This document outlines the monorepo architecture and phased delivery plan for v1.0 based on `docs/PRD.md`.
 
 ---
 
-## 1. Proje Klasör Yapısı
+## 1. Repository Structure
 
 ```text
 design-for-ai/
@@ -12,100 +12,60 @@ design-for-ai/
 │   ├── PRD.md
 │   └── IMPLEMENTATION_PLAN.md
 ├── packages/
-│   └── shared/                 # Ortak TypeScript tipleri, Zod şemaları, AI ops & Markdown/JSON exporter
+│   └── shared/                 # Shared TypeScript types, Zod schemas, canvas action engine, MD/JSON exporter
 ├── apps/
-│   ├── server/                 # Lokal Node.js (Hono) sunucu: Proje CRUD, Export, CLI Adapter & SSE
-│   └── web/                    # Vite + React + Tailwind + React Flow canvas uygulaması
+│   ├── server/                 # Local Node.js (Hono) server: Project CRUD, exports, CLI adapters & SSE
+│   └── web/                    # Vite + React + Tailwind + React Flow studio with EN/TR i18n
 ├── skills/
 │   └── design-for-ai/
-│       └── SKILL.md            # Harici kodlama ajanları için akış okuma/uygulama skill şablonu
-├── data/                       # Lokal projelerin tutulduğu klasör (gitignored, v1 merkezi depo)
+│       └── SKILL.md            # Companion skill for external AI coding agents
+├── data/                       # Local v1 project storage (gitignored)
 │   └── projects/
-└── package.json                # Tek komutla (`npm run dev`) web + server başlatma
+└── package.json                # Root workspace scripts (`npm run dev`, `build`, `typecheck`)
 ```
 
 ---
 
-## 2. Geliştirme Fazları
+## 2. Implementation Phases
 
-### Faz 1: Temel İskelet & Ortak Şema
-- Monorepo kurulumu (`packages/shared`, `apps/server`, `apps/web`).
-- `packages/shared` içinde Zod şemaları (`Project`, `FlowGroup`, `Screen`, `ScreenPlacement`, `UIBlock`, `FlowEdge`, `ComponentDef`, `NoteItem`) ve AI operasyon şemaları (`CanvasAction`).
-- `apps/server` temel Hono kurulumu:
-  - Proje listeleme, oluşturma, okuma, kaydetme, silme (`./data/projects/<slug>/project.json`).
-  - Sağlık kontrolü + kurulu CLI tespiti (`claude`, `gemini` binary check).
-- Tek komutla geliştirme ortamı (`npm run dev` → backend + frontend eşzamanlı).
+### Phase 1: Workspace Skeleton & Shared Schemas
+- Configure npm workspaces (`packages/shared`, `apps/server`, `apps/web`).
+- Implement Zod schemas (`Project`, `FlowGroup`, `Screen`, `ScreenPlacement`, `UIBlock`, `FlowEdge`, `ComponentDef`, `NoteItem`) and `CanvasAction` engine (`applyCanvasActions`) in `packages/shared`.
+- Build local Hono server (`apps/server`) with project CRUD (`./data/projects/<slug>/project.json`), automatic export persistence, and CLI binary detection.
 
-**Çıktı:** Çalışan boş uygulama iskeleti, proje oluşturma & diskte JSON kaydetme.
+### Phase 2: Infinite Canvas, Flow Grouping & Linked Screens
+- Integrate React Flow (`@xyflow/react`) + Zustand store with Undo/Redo history and debounced auto-save.
+- Build custom canvas nodes:
+  - `FlowGroupNode` (resizable titled frame)
+  - `ScreenNode` (mobile/web wireframe chrome, block-level outgoing handles, drag-and-drop block target)
+  - `StickyNoteNode` (canvas notes & open questions)
+- Support **Linked Screen Instances** (repeat screen across flows) and **Detach** (clone into independent screen).
+- Implement drag-to-reparent screens into/out of Flow Groups, edge styling (`solid`/`dashed`), and an Excalidraw-inspired floating bottom toolbar.
 
----
+### Phase 3: Wireframe Blocks, Component Library & Open Questions
+- **Left Panel:** UI Block palette (drag-and-drop or click-to-add), Reusable Component catalog (create, promote, usage counter, canvas highlight), and Open Questions tracker (quick resolve + camera focus).
+- **Right Panel — Inspector:** Context-aware editor for Project, FlowGroup, Screen/Placement, UIBlock, FlowEdge, and NoteItem.
 
-### Faz 2: Sonsuz Canvas, Akış Grupları & Ekranlar
-- React Flow (`@xyflow/react`) + Zustand store + **Undo/Redo** altyapısı + Auto-save.
-- Özel Canvas Node tipleri:
-  - **FlowGroupNode:** Yeniden boyutlandırılabilir, başlıklı ve renkli akış çerçevesi.
-  - **ScreenNode:** Web & Mobil wireframe çerçevesi; içinde sıralanabilir UI blokları ve durum etiketi.
-  - **StickyNoteNode:** Serbest not / açık soru kartı.
-- **Ekran Tekrarı (Instance):** Sağ tık veya Inspector'dan *"Başka Akışta Tekrarla (Linked Instance)"* ve *"Bağımsız Kopyala (Detach)"*.
-- **Akış Okları (FlowEdge):**
-  - Ekran-ekran ve blok(buton)-ekran bağlantıları.
-  - Ok üstünde tıklanabilir etiket + düz/kesikli (mutlu/hata yolu) stili.
-- Excalidraw esintili temiz arayüz: Üst bar, alt minimal araç çubuğu, açılır/kapanır sol & sağ paneller, Açık/Koyu tema.
+### Phase 4: Local AI Companion (`agy` & `claude`)
+- Implement `CliProvider` adapter architecture:
+  - `AntigravityCliProvider` (`agy -p ... --output-format stream-json --disable-slash-commands --mode plan`)
+  - `ClaudeCodeProvider` (`claude -p ... --output-format stream-json --verbose`)
+  - Extensible slot for `CodexProvider` (v1.5).
+- Stream responses via SSE to `AiCompanionPanel`, validate extracted `json:canvas-actions` with Zod, apply to canvas, and offer one-click Undo.
 
-**Çıktı:** Elle eksiksiz akış grubu, ekran, ok ve not çizebilen, kaydeden ve geri alabilen canvas.
-
----
-
-### Faz 3: UI Blokları, Komponent Kütüphanesi & Açık Sorular
-- Sol Panel — **Bloklar:** Sürükle-bırak veya tek tıkla seçili ekrana basit UI blokları ekleme, ekran içi sıralama/düzenleme/silme.
-- Sol Panel — **Komponentler:**
-  - Bir bloğu "Reusable Component" yapma.
-  - Kütüphaneden başka ekranlara ekleme.
-  - Kullanım sayacı + tıklayınca ilgili ekranları canvas'ta vurgulama.
-- Sol Panel — **Açık Sorular & Notlar:**
-  - Tüm `Open Question` ve notların merkezi listesi.
-  - Durum değiştirme (`Open` → `Resolved`) + tıklayınca canvas kamerasını ilgili yere kaydırma (`fitView` / `setCenter`).
-- Sağ Panel — **Inspector:** Seçili öğenin (Grup, Ekran, Blok, Ok, Not) tüm özelliklerini ve AI açıklamasını düzenleme.
-
-**Çıktı:** Wireframe + reusable component + brainstorm not takibi tam çalışır durumda.
+### Phase 5: Export, Companion Skill & Internationalization (i18n)
+- Deterministic `flow.md` + `flow.json` export modal (preview, copy, download, auto-saved path).
+- Companion coding agent skill at `skills/design-for-ai/SKILL.md`.
+- Type-safe English (`en`) and Turkish (`tr`) i18n dictionary across the entire UI with zero hardcoded copy.
 
 ---
 
-### Faz 4: AI Companion (Claude Code & Gemini CLI)
-- `apps/server` içinde **Provider Adapter** mimarisi:
-  - `CliProvider` ortak arayüzü (`checkAvailability`, `runPromptStream`).
-  - `ClaudeCodeProvider`: `claude` CLI headless + stream-json.
-  - `GeminiCliProvider`: `gemini` CLI headless + stream-json.
-  - *(Gelecek `CodexProvider` için hazır tip/kayıt yapısı.)*
-- Prompt mühendisliği & sistem bağlamı:
-  - Mevcut proje özeti + `CanvasAction` JSON şeması modele gönderilir.
-  - Model doğal dilde yanıt verir + uygulanacak canvas aksiyonlarını yapısal JSON bloğu olarak üretir.
-- `apps/web` Sağ Panel — **AI Companion:**
-  - Sağlayıcı seçici (`Claude` / `Gemini`), kurulu durum göstergesi.
-  - Canlı streaming sohbet arayüzü.
-  - Gelen `CanvasAction` listesini Zod ile doğrulayıp canvas'a otomatik (veya tek tıkla) uygulama + Undo desteği + ne eklendiğinin kısa özeti.
+## 3. v1.0 Verification Checklist
 
-**Çıktı:** Sohbetten *"E-ticaret sepet akışı ekle, ödeme adımını açık soru bırak"* dediğinde canvas'ın canlı olarak çizilmesi.
-
----
-
-### Faz 5: Export (Markdown / JSON) & Companion Skill
-- `packages/shared` içinde deterministic **Markdown + JSON Exporter**:
-  - AI ajanlarının en verimli okuyacağı hiyerarşik `flow.md` üretimi.
-  - İndirme + panoya tek tıkla kopyalama + proje klasörüne (`exports/flow.md`, `exports/flow.json`) otomatik yazma.
-- `skills/design-for-ai/SKILL.md`:
-  - Başka bir kod projesinde Claude Code / Gemini / Antigravity'ye bu çıktıları nasıl okuyup ekran ve akışları hatasız kodlayacağını öğreten skill dosyası.
-- Son doğrulama: Hayali bir mobil + web projesiyle uçtan uca akış testi (Brainstorm → AI ile oluşturma → Elle düzenleme → Export).
-
-**Çıktı:** Kullanıma hazır v1.0 + diğer projelerde kullanılacak AI Skill.
-
----
-
-## 3. Doğrulama Kriterleri (v1.0 Done Tanımı)
-
-- [ ] `npm run dev` ile tek komutta hem backend hem frontend açılıyor.
-- [ ] Akış grupları, Web/Mobil ekranlar, tekrarlanan ekran referansları ve buton bazlı oklar akıcı çalışıyor.
-- [ ] Reusable component tanımlanabiliyor ve kullanıldığı ekranlar takip edilebiliyor.
-- [ ] Açık sorular listeleniyor ve tek tıkla canvas'ta ilgili ekrana gidiliyor.
-- [ ] Claude Code ve Gemini CLI üzerinden sohbetle canvas'a grup/ekran/blok/ok/not eklenebiliyor ve `Cmd+Z` ile geri alınabiliyor.
-- [ ] Tek tıkla temiz `flow.md` + `flow.json` export alınıyor ve `SKILL.md` hazır.
+- [x] Single-command local startup (`npm run dev`) starts both server and web studio.
+- [x] Flow groups, mobile/web screens, linked screen instances, and block-level flow arrows work smoothly.
+- [x] Reusable components can be created, promoted, applied, and highlighted across screens.
+- [x] Open questions list jumps camera focus directly to targets on click.
+- [x] Local Antigravity CLI (`agy`) streams live responses and applies structured canvas actions with Undo support.
+- [x] Clean `flow.md` + `flow.json` export and `skills/design-for-ai/SKILL.md` are generated.
+- [x] Full English (`en`) and Turkish (`tr`) i18n with zero hardcoded UI text.

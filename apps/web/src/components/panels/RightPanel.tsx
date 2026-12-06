@@ -1,9 +1,11 @@
 import { SlidersHorizontal, Sparkles } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import { AiCompanionPanel } from './AiCompanionPanel';
 import { InspectorPanel } from './InspectorPanel';
 
 export function RightPanel() {
+  const { dict } = useI18n();
   const rightPanelOpen = useAppStore((s) => s.rightPanelOpen);
   const rightTab = useAppStore((s) => s.rightTab);
   const setRightTab = useAppStore((s) => s.setRightTab);
@@ -23,7 +25,7 @@ export function RightPanel() {
           }`}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          <span>Inspector</span>
+          <span>{dict.rightPanel.inspector}</span>
         </button>
 
         <button
@@ -36,7 +38,7 @@ export function RightPanel() {
           }`}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          <span>AI Companion</span>
+          <span>{dict.rightPanel.aiCompanion}</span>
         </button>
       </div>
 

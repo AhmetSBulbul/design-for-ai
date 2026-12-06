@@ -24,6 +24,7 @@ import {
   Smartphone,
   StickyNote,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import { FlowGroupNode } from './FlowGroupNode';
 import { ScreenNode } from './ScreenNode';
@@ -36,6 +37,7 @@ const nodeTypes = {
 };
 
 function CanvasInner() {
+  const { dict } = useI18n();
   const project = useAppStore((s) => s.activeProject);
   const selection = useAppStore((s) => s.selection);
   const setSelection = useAppStore((s) => s.setSelection);
@@ -61,7 +63,6 @@ function CanvasInner() {
   const [interactionMode, setInteractionMode] = useState<'select' | 'pan'>('select');
   const { setCenter, fitView } = useReactFlow();
 
-  // Derive React Flow nodes from Project state
   const derivedNodes = useMemo<Node[]>(() => {
     if (!project) return [];
 
@@ -201,7 +202,6 @@ function CanvasInner() {
     });
   }, [project, selection, theme]);
 
-  // Smooth camera focus when jumping from Open Questions panel
   useEffect(() => {
     if (!focusRequest) return;
     void setCenter(focusRequest.x, focusRequest.y, {
@@ -210,7 +210,6 @@ function CanvasInner() {
     });
   }, [focusRequest, setCenter]);
 
-  // Keyboard shortcuts (Undo / Redo / Delete)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -272,7 +271,6 @@ function CanvasInner() {
         const currentPl = project.placements.find((p) => p.id === placementId);
         if (!currentPl) return;
 
-        // Compute absolute canvas position
         let absX = node.position.x;
         let absY = node.position.y;
         if (currentPl.groupId) {
@@ -283,7 +281,6 @@ function CanvasInner() {
           }
         }
 
-        // Check if center dropped inside any FlowGroup
         const centerX = absX + 130;
         const centerY = absY + 120;
         const matchedGroup = project.flowGroups.find(
@@ -364,7 +361,7 @@ function CanvasInner() {
   if (!project) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
-        Başlamak için üst menüden bir proje oluştur.
+        {dict.app.noProjectSelected}
       </div>
     );
   }
@@ -409,12 +406,12 @@ function CanvasInner() {
         />
       </ReactFlow>
 
-      {/* Excalidraw-inspired Bottom Floating Quick Toolbar */}
+      {/* Floating Bottom Quick Toolbar */}
       <div className="pointer-events-auto absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-lg backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95">
         <button
           type="button"
           onClick={() => setInteractionMode('select')}
-          title="Seçim Aracı"
+          title={dict.toolbar.selectTool}
           className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
             interactionMode === 'select'
               ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200'
@@ -426,7 +423,7 @@ function CanvasInner() {
         <button
           type="button"
           onClick={() => setInteractionMode('pan')}
-          title="Canvas Kaydır (Pan)"
+          title={dict.toolbar.panTool}
           className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
             interactionMode === 'pan'
               ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200'
@@ -444,7 +441,7 @@ function CanvasInner() {
           className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <Layers className="h-3.5 w-3.5 text-blue-500" />
-          <span>Akış Grubu</span>
+          <span>{dict.toolbar.flowGroup}</span>
         </button>
 
         <button
@@ -453,7 +450,7 @@ function CanvasInner() {
           className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <Smartphone className="h-3.5 w-3.5 text-indigo-500" />
-          <span>Mobil Ekran</span>
+          <span>{dict.toolbar.mobileScreen}</span>
         </button>
 
         <button
@@ -462,15 +459,15 @@ function CanvasInner() {
           className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <Monitor className="h-3.5 w-3.5 text-emerald-500" />
-          <span>Web Ekran</span>
+          <span>{dict.toolbar.webScreen}</span>
         </button>
 
         <button
           type="button"
           onClick={() =>
             addNote({
-              title: 'Açık Soru',
-              content: 'Buradaki karar henüz netleşmedi...',
+              title: dict.canvas.defaultNoteTitle,
+              content: dict.canvas.defaultNoteContent,
               status: 'open_question',
               targetType: 'canvas',
             })
@@ -478,7 +475,7 @@ function CanvasInner() {
           className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <StickyNote className="h-3.5 w-3.5 text-amber-500" />
-          <span>Not / Soru</span>
+          <span>{dict.toolbar.noteOrQuestion}</span>
         </button>
 
         <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
@@ -486,7 +483,7 @@ function CanvasInner() {
         <button
           type="button"
           onClick={() => void fitView({ padding: 0.2, duration: 350 })}
-          title="Tüm Akışı Sığdır"
+          title={dict.toolbar.fitView}
           className="flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <Maximize2 className="h-3.5 w-3.5" />

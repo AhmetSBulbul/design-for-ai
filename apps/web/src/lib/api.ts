@@ -1,6 +1,7 @@
 import {
   AiProviderId,
   CanvasAction,
+  Locale,
   Platform,
   Project,
   ProjectSummary,
@@ -9,21 +10,21 @@ import {
 
 export async function fetchProviders(): Promise<ProviderStatus[]> {
   const res = await fetch('/api/providers');
-  if (!res.ok) throw new Error('Sağlayıcılar alınamadı');
+  if (!res.ok) throw new Error('Failed to load providers');
   const data = (await res.json()) as { providers: ProviderStatus[] };
   return data.providers;
 }
 
 export async function fetchProjects(): Promise<ProjectSummary[]> {
   const res = await fetch('/api/projects');
-  if (!res.ok) throw new Error('Projeler listelenemedi');
+  if (!res.ok) throw new Error('Failed to load projects');
   const data = (await res.json()) as { projects: ProjectSummary[] };
   return data.projects;
 }
 
 export async function fetchProject(slug: string): Promise<Project> {
   const res = await fetch(`/api/projects/${encodeURIComponent(slug)}`);
-  if (!res.ok) throw new Error('Proje yüklenemedi');
+  if (!res.ok) throw new Error('Failed to load project');
   const data = (await res.json()) as { project: Project };
   return data.project;
 }
@@ -33,6 +34,7 @@ export async function createProjectApi(input: {
   description?: string;
   platform?: Platform;
   starter?: boolean;
+  locale?: Locale;
 }): Promise<Project> {
   const res = await fetch('/api/projects', {
     method: 'POST',
@@ -41,7 +43,7 @@ export async function createProjectApi(input: {
   });
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error ?? 'Proje oluşturulamadı');
+    throw new Error(err.error ?? 'Failed to create project');
   }
   const data = (await res.json()) as { project: Project };
   return data.project;
@@ -55,7 +57,7 @@ export async function saveProjectApi(slug: string, project: Project): Promise<Pr
   });
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(err.error ?? 'Proje kaydedilemedi');
+    throw new Error(err.error ?? 'Failed to save project');
   }
   const data = (await res.json()) as { project: Project };
   return data.project;
@@ -65,7 +67,7 @@ export async function deleteProjectApi(slug: string): Promise<void> {
   const res = await fetch(`/api/projects/${encodeURIComponent(slug)}`, {
     method: 'DELETE',
   });
-  if (!res.ok) throw new Error('Proje silinemedi');
+  if (!res.ok) throw new Error('Failed to delete project');
 }
 
 export async function fetchProjectExport(slug: string): Promise<{
@@ -74,7 +76,7 @@ export async function fetchProjectExport(slug: string): Promise<{
   exportDir: string;
 }> {
   const res = await fetch(`/api/projects/${encodeURIComponent(slug)}/export`);
-  if (!res.ok) throw new Error('Export oluşturulamadı');
+  if (!res.ok) throw new Error('Failed to generate export');
   return (await res.json()) as { markdown: string; json: string; exportDir: string };
 }
 
@@ -82,6 +84,7 @@ export interface StreamAiChatParams {
   provider: AiProviderId;
   message: string;
   project: Project;
+  locale: Locale;
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
   onStatus: (status: string) => void;
   onDelta: (delta: string) => void;
@@ -98,6 +101,7 @@ export async function streamAiChat(params: StreamAiChatParams): Promise<void> {
       provider: params.provider,
       message: params.message,
       project: params.project,
+      locale: params.locale,
       history: params.history,
     }),
     signal: params.signal,
@@ -105,7 +109,7 @@ export async function streamAiChat(params: StreamAiChatParams): Promise<void> {
 
   if (!res.ok || !res.body) {
     const err = (await res.json().catch(() => ({}))) as { error?: string };
-    params.onError(err.error ?? `Sunucu hatası (${res.status})`);
+    params.onError(err.error ?? `HTTP ${res.status}`);
     return;
   }
 
@@ -152,7 +156,7 @@ export async function streamAiChat(params: StreamAiChatParams): Promise<void> {
               typeof parsed.parseWarning === 'string' ? parsed.parseWarning : undefined,
           });
         } else if (eventName === 'error') {
-          params.onError(String(parsed.error ?? 'Bilinmeyen AI hatası'));
+          params.onError(String(parsed.error ?? 'Unknown AI error'));
         }
       } catch {
         // Ignore malformed SSE chunk

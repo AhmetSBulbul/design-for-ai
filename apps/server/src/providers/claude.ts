@@ -11,7 +11,7 @@ function killProcessGroup(pid: number | undefined) {
     try {
       process.kill(pid, 'SIGTERM');
     } catch {
-      // already exited
+      // Process already exited
     }
   }
 }
@@ -41,10 +41,10 @@ export class ClaudeCodeProvider implements CliProvider {
   ): Promise<string> {
     const binPath = await resolveBinary(this.command);
     if (!binPath) {
-      throw new Error('Claude Code CLI bulunamadı (`claude` PATH içinde değil).');
+      throw new Error('Claude Code CLI not found (`claude` is not in PATH).');
     }
 
-    callbacks.onStatus?.('Claude Code başlatılıyor...');
+    callbacks.onStatus?.('starting');
 
     return new Promise<string>((resolve, reject) => {
       const child = spawn(
@@ -84,12 +84,12 @@ export class ClaudeCodeProvider implements CliProvider {
       };
 
       const onAbort = () => {
-        finishReject(new Error('İstek iptal edildi.'));
+        finishReject(new Error('Request aborted.'));
       };
       signal?.addEventListener('abort', onAbort, { once: true });
 
       const timeoutId = setTimeout(() => {
-        finishReject(new Error('Claude Code CLI zaman aşımına uğradı (120sn).'));
+        finishReject(new Error('Claude Code CLI timed out after 120s.'));
       }, 120_000);
 
       const handleLine = (rawLine: string) => {
@@ -101,11 +101,15 @@ export class ClaudeCodeProvider implements CliProvider {
           sawStructuredOutput = true;
 
           if (parsed.type === 'system') {
-            callbacks.onStatus?.('Claude yanıt üretiyor...');
+            callbacks.onStatus?.('generating');
             return;
           }
 
-          if (parsed.type === 'assistant' && parsed.message && typeof parsed.message === 'object') {
+          if (
+            parsed.type === 'assistant' &&
+            parsed.message &&
+            typeof parsed.message === 'object'
+          ) {
             const msg = parsed.message as { content?: Array<{ type?: string; text?: string }> };
             const textParts = (msg.content ?? [])
               .filter((c) => c.type === 'text' && typeof c.text === 'string')
@@ -150,7 +154,7 @@ export class ClaudeCodeProvider implements CliProvider {
       });
 
       child.on('error', (err) => {
-        finishReject(new Error(`Claude Code çalıştırılamadı: ${err.message}`));
+        finishReject(new Error(`Failed to spawn Claude Code CLI: ${err.message}`));
       });
 
       child.on('close', (code) => {
@@ -160,8 +164,8 @@ export class ClaudeCodeProvider implements CliProvider {
         }
         if (settled) return;
         if (code !== 0 && !fullText.trim()) {
-          const detail = stderrBuffer.trim().slice(0, 400) || `çıkış kodu ${code}`;
-          finishReject(new Error(`Claude Code hata verdi: ${detail}`));
+          const detail = stderrBuffer.trim().slice(0, 400) || `exit code ${code}`;
+          finishReject(new Error(`Claude Code CLI failed: ${detail}`));
           return;
         }
         finishResolve(fullText.trim());

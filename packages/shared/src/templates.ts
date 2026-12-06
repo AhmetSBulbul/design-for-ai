@@ -1,4 +1,4 @@
-import { Platform, Project } from './schema.js';
+import { Locale, Platform, Project } from './schema.js';
 
 export function slugify(input: string): string {
   const trMap: Record<string, string> = {
@@ -55,17 +55,23 @@ export function createStarterProject(params: {
   description?: string;
   platform?: Platform;
   slug?: string;
+  locale?: Locale;
 }): Project {
   const now = new Date().toISOString();
   const slug = params.slug || slugify(params.name);
   const screenPlatform = params.platform === 'web' ? 'web' : 'mobile';
+  const isTr = params.locale === 'tr';
 
   return {
     schemaVersion: '1.0',
     id: `proj-${Math.random().toString(36).slice(2, 8)}`,
     slug,
     name: params.name,
-    description: params.description ?? 'Örnek başlangıç akışı — serbestçe düzenleyebilirsin.',
+    description:
+      params.description ??
+      (isTr
+        ? 'Örnek başlangıç akışı — serbestçe düzenleyebilirsin.'
+        : 'Starter sample flow — feel free to edit or expand with AI.'),
     platform: params.platform ?? 'mobile',
     createdAt: now,
     updatedAt: now,
@@ -73,7 +79,9 @@ export function createStarterProject(params: {
       {
         id: 'cmp-primary-btn',
         name: 'PrimaryButton',
-        description: 'Ana aksiyon butonu (loading ve disabled destekli)',
+        description: isTr
+          ? 'Ana aksiyon butonu (loading ve disabled destekli)'
+          : 'Primary CTA button with loading and disabled states',
         baseBlockType: 'button',
         propsHint: 'label, onPress, loading',
         color: 'violet',
@@ -81,7 +89,9 @@ export function createStarterProject(params: {
       {
         id: 'cmp-app-header',
         name: 'AppHeader',
-        description: 'Geri butonu ve sayfa başlığı içeren üst bar',
+        description: isTr
+          ? 'Geri butonu ve sayfa başlığı içeren üst bar'
+          : 'Top navigation bar with back button and page title',
         baseBlockType: 'header',
         propsHint: 'title, showBack, rightAction',
         color: 'blue',
@@ -90,8 +100,10 @@ export function createStarterProject(params: {
     flowGroups: [
       {
         id: 'grp-onboarding',
-        title: 'Onboarding & Giriş Akışı',
-        description: 'Yeni ve mevcut kullanıcıların uygulamaya giriş adımları',
+        title: isTr ? 'Onboarding & Giriş Akışı' : 'Onboarding & Auth Flow',
+        description: isTr
+          ? 'Yeni ve mevcut kullanıcıların uygulamaya giriş adımları'
+          : 'Entry journey for new and returning users',
         color: 'blue',
         x: 60,
         y: 60,
@@ -102,76 +114,87 @@ export function createStarterProject(params: {
     screens: {
       'scr-welcome': {
         id: 'scr-welcome',
-        name: 'Hoş Geldin',
+        name: isTr ? 'Hoş Geldin' : 'Welcome',
         platform: screenPlatform,
         route: '/welcome',
-        description: 'Değer önerisi ve giriş/kayıt seçimi',
+        description: isTr
+          ? 'Değer önerisi ve giriş/kayıt seçimi'
+          : 'Value proposition and sign-in / guest entry options',
         blocks: [
-          { id: 'blk-w1', type: 'image', label: 'Hero İllüstrasyon' },
-          { id: 'blk-w2', type: 'text', label: 'Başlık & Kısa Değer Önerisi' },
+          {
+            id: 'blk-w1',
+            type: 'image',
+            label: isTr ? 'Hero İllüstrasyon' : 'Hero Illustration',
+          },
+          {
+            id: 'blk-w2',
+            type: 'text',
+            label: isTr ? 'Başlık & Kısa Değer Önerisi' : 'Headline & Value Prop',
+          },
           {
             id: 'blk-w3',
             type: 'button',
-            label: 'Giriş Yap',
+            label: isTr ? 'Giriş Yap' : 'Sign In',
             componentId: 'cmp-primary-btn',
           },
-          { id: 'blk-w4', type: 'button', label: 'Misafir Devam Et', variant: 'secondary' },
+          {
+            id: 'blk-w4',
+            type: 'button',
+            label: isTr ? 'Misafir Devam Et' : 'Continue as Guest',
+            variant: 'secondary',
+          },
         ],
       },
       'scr-login': {
         id: 'scr-login',
-        name: 'Giriş Ekranı',
+        name: isTr ? 'Giriş Ekranı' : 'Sign In',
         platform: screenPlatform,
         route: '/login',
-        description: 'E-posta/şifre veya sosyal giriş',
+        description: isTr ? 'E-posta/şifre veya sosyal giriş' : 'Email/password or social login',
         blocks: [
-          { id: 'blk-l1', type: 'header', label: 'Giriş Yap', componentId: 'cmp-app-header' },
-          { id: 'blk-l2', type: 'input', label: 'E-posta Adresi' },
-          { id: 'blk-l3', type: 'input', label: 'Şifre' },
+          {
+            id: 'blk-l1',
+            type: 'header',
+            label: isTr ? 'Giriş Yap' : 'Sign In',
+            componentId: 'cmp-app-header',
+          },
+          { id: 'blk-l2', type: 'input', label: isTr ? 'E-posta Adresi' : 'Email Address' },
+          { id: 'blk-l3', type: 'input', label: isTr ? 'Şifre' : 'Password' },
           {
             id: 'blk-l4',
             type: 'button',
-            label: 'Devam Et',
+            label: isTr ? 'Devam Et' : 'Continue',
             componentId: 'cmp-primary-btn',
           },
         ],
       },
       'scr-home': {
         id: 'scr-home',
-        name: 'Ana Sayfa',
+        name: isTr ? 'Ana Sayfa' : 'Home',
         platform: screenPlatform,
         route: '/home',
-        description: 'Kullanıcının ana kontrol ekranı',
+        description: isTr ? 'Kullanıcının ana kontrol ekranı' : 'Primary user dashboard screen',
         blocks: [
-          { id: 'blk-h1', type: 'header', label: 'Ana Sayfa', componentId: 'cmp-app-header' },
-          { id: 'blk-h2', type: 'card', label: 'Özet Kartı' },
-          { id: 'blk-h3', type: 'list', label: 'Son Aktiviteler' },
-          { id: 'blk-h4', type: 'nav', label: 'Alt Tab Bar (Ana / Keşfet / Profil)' },
+          {
+            id: 'blk-h1',
+            type: 'header',
+            label: isTr ? 'Ana Sayfa' : 'Home',
+            componentId: 'cmp-app-header',
+          },
+          { id: 'blk-h2', type: 'card', label: isTr ? 'Özet Kartı' : 'Summary Card' },
+          { id: 'blk-h3', type: 'list', label: isTr ? 'Son Aktiviteler' : 'Recent Activity' },
+          {
+            id: 'blk-h4',
+            type: 'nav',
+            label: isTr ? 'Alt Tab Bar (Ana / Keşfet / Profil)' : 'Bottom Tabs (Home / Explore / Profile)',
+          },
         ],
       },
     },
     placements: [
-      {
-        id: 'pl-welcome',
-        screenId: 'scr-welcome',
-        groupId: 'grp-onboarding',
-        x: 40,
-        y: 80,
-      },
-      {
-        id: 'pl-login',
-        screenId: 'scr-login',
-        groupId: 'grp-onboarding',
-        x: 360,
-        y: 80,
-      },
-      {
-        id: 'pl-home',
-        screenId: 'scr-home',
-        groupId: 'grp-onboarding',
-        x: 680,
-        y: 80,
-      },
+      { id: 'pl-welcome', screenId: 'scr-welcome', groupId: 'grp-onboarding', x: 40, y: 80 },
+      { id: 'pl-login', screenId: 'scr-login', groupId: 'grp-onboarding', x: 360, y: 80 },
+      { id: 'pl-home', screenId: 'scr-home', groupId: 'grp-onboarding', x: 680, y: 80 },
     ],
     edges: [
       {
@@ -179,7 +202,7 @@ export function createStarterProject(params: {
         sourcePlacementId: 'pl-welcome',
         sourceBlockId: 'blk-w3',
         targetPlacementId: 'pl-login',
-        label: 'Giriş seçildi',
+        label: isTr ? 'Giriş seçildi' : 'Sign in clicked',
         style: 'solid',
       },
       {
@@ -187,7 +210,7 @@ export function createStarterProject(params: {
         sourcePlacementId: 'pl-login',
         sourceBlockId: 'blk-l4',
         targetPlacementId: 'pl-home',
-        label: 'Giriş başarılı',
+        label: isTr ? 'Giriş başarılı' : 'Auth success',
         style: 'solid',
       },
       {
@@ -195,15 +218,17 @@ export function createStarterProject(params: {
         sourcePlacementId: 'pl-welcome',
         sourceBlockId: 'blk-w4',
         targetPlacementId: 'pl-home',
-        label: 'Misafir modu',
+        label: isTr ? 'Misafir modu' : 'Guest mode',
         style: 'dashed',
       },
     ],
     notes: [
       {
         id: 'note-q1',
-        title: 'Sosyal Giriş Gerekli mi?',
-        content: 'Google / Apple ile giriş v1 içinde olacak mı yoksa sadece e-posta yeterli mi?',
+        title: isTr ? 'Sosyal Giriş Gerekli mi?' : 'Social Login Needed?',
+        content: isTr
+          ? 'Google / Apple ile giriş v1 içinde olacak mı yoksa sadece e-posta yeterli mi?'
+          : 'Should Google / Apple sign-in be included in v1, or is email/password enough?',
         status: 'open_question',
         targetType: 'screen',
         targetId: 'scr-login',

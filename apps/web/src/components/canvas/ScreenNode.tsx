@@ -8,6 +8,7 @@ import {
   UIBlockType,
 } from '@design-for-ai/shared';
 import {
+  AlertCircle,
   Box,
   HelpCircle,
   Image as ImageIcon,
@@ -23,8 +24,8 @@ import {
   Tag,
   TextCursorInput,
   Type,
-  AlertCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
 export interface ScreenNodeData {
@@ -42,11 +43,13 @@ function BlockVisual({
   comp,
   isSelected,
   onSelect,
+  connectTitle,
 }: {
   block: UIBlock;
   comp?: ComponentDef;
   isSelected: boolean;
   onSelect: () => void;
+  connectTitle: string;
 }) {
   const baseClass = `group relative flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-all cursor-pointer ${
     isSelected
@@ -154,7 +157,7 @@ function BlockVisual({
         type="source"
         position={Position.Right}
         id={`block:${block.id}`}
-        title={`"${block.label}" öğesinden akış oku çek`}
+        title={connectTitle}
         className="!-right-[13px] !border-white !bg-indigo-500 opacity-70 group-hover:opacity-100 dark:!border-slate-900"
       />
     </div>
@@ -171,6 +174,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
     isComponentHighlighted,
   } = data as ScreenNodeData;
 
+  const { dict, fmt } = useI18n();
   const selection = useAppStore((s) => s.selection);
   const setSelection = useAppStore((s) => s.setSelection);
   const setRightTab = useAppStore((s) => s.setRightTab);
@@ -221,7 +225,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
         type="target"
         position={Position.Left}
         id="screen:in"
-        title="Bu ekrana bağla"
+        title={dict.canvas.connectToScreen}
         className="!-left-[6px] !h-3 !w-3 !border-white !bg-slate-400 hover:!bg-indigo-500 dark:!border-slate-900"
       />
 
@@ -230,7 +234,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
         type="source"
         position={Position.Right}
         id="screen:out"
-        title="Bu ekrandan akış oku çek"
+        title={dict.canvas.connectFromScreen}
         className="!-right-[6px] !top-6 !h-3 !w-3 !border-white !bg-slate-400 hover:!bg-indigo-500 dark:!border-slate-900"
       />
 
@@ -254,7 +258,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
         <div className="flex shrink-0 items-center gap-1">
           {repeatCount > 1 && (
             <span
-              title="Bu ekran birden fazla akışta referans olarak kullanılıyor"
+              title={dict.canvas.sharedScreenTooltip}
               className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-900/60 dark:text-sky-200"
             >
               <Link2 className="h-2.5 w-2.5" />
@@ -263,7 +267,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
           )}
           {openQuestionCount > 0 && (
             <span
-              title={`${openQuestionCount} açık soru`}
+              title={fmt(dict.canvas.openQuestionsTooltip, { count: openQuestionCount })}
               className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
             >
               <HelpCircle className="h-2.5 w-2.5" />
@@ -294,7 +298,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
       <div className="flex flex-col gap-1.5 p-2.5">
         {screen.blocks.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-200 py-5 text-center text-[11px] text-slate-400 dark:border-slate-700">
-            Sol panelden UI bloğu sürükle
+            {dict.canvas.dropBlockHint}
           </div>
         ) : (
           screen.blocks.map((block) => {
@@ -312,6 +316,7 @@ export const ScreenNode = memo(function ScreenNode({ data, selected }: NodeProps
                 block={block}
                 comp={comp}
                 isSelected={isBlkSelected}
+                connectTitle={fmt(dict.canvas.connectFromBlock, { label: block.label })}
                 onSelect={() => {
                   setSelection({
                     type: 'block',

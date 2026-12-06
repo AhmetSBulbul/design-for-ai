@@ -10,6 +10,7 @@ import {
   exportProjectToJson,
   exportProjectToMarkdown,
   slugify,
+  Locale,
   Platform,
 } from '@design-for-ai/shared';
 
@@ -25,7 +26,7 @@ export function getDataRoot(): string {
 function assertSafeSlug(slug: string): string {
   const cleaned = slug.trim();
   if (!cleaned || !/^[a-z0-9-]+$/.test(cleaned)) {
-    throw new Error(`Geçersiz proje slug değeri: ${slug}`);
+    throw new Error(`Invalid project slug: ${slug}`);
   }
   return cleaned;
 }
@@ -96,6 +97,7 @@ export async function createProject(params: {
   description?: string;
   platform?: Platform;
   starter?: boolean;
+  locale?: Locale;
 }): Promise<Project> {
   await ensureDataRoot();
   const baseSlug = slugify(params.name);

@@ -6,6 +6,7 @@ import {
   FlowEdgeStyle,
   FlowGroup,
   GroupColor,
+  Locale,
   NoteItem,
   NoteStatus,
   NoteTargetType,
@@ -18,7 +19,6 @@ import {
   ScreenPlatform,
   UIBlock,
   UIBlockType,
-  UI_BLOCK_CATALOG,
   applyCanvasActions,
 } from '@design-for-ai/shared';
 import {
@@ -29,6 +29,7 @@ import {
   fetchProviders,
   saveProjectApi,
 } from '../lib/api';
+import { formatMessage, getDictionary } from '../i18n';
 
 export type Selection =
   | { type: 'group'; id: string }
@@ -62,6 +63,7 @@ interface AppState {
   selection: Selection;
   highlightedComponentId: string | null;
   theme: 'light' | 'dark';
+  locale: Locale;
   leftPanelOpen: boolean;
   leftTab: LeftTab;
   rightPanelOpen: boolean;
@@ -84,6 +86,7 @@ interface AppState {
   setSelection: (sel: Selection) => void;
   setHighlightedComponentId: (id: string | null) => void;
   toggleTheme: () => void;
+  setLocale: (locale: Locale) => void;
   setLeftPanelOpen: (open: boolean) => void;
   setLeftTab: (tab: LeftTab) => void;
   setRightPanelOpen: (open: boolean) => void;
@@ -105,7 +108,10 @@ interface AppState {
   deleteFlowGroup: (id: string) => void;
 
   // Screens & Placements
-  addScreen: (platform: ScreenPlatform, pos?: { x: number; y: number; groupId?: string | null }) => void;
+  addScreen: (
+    platform: ScreenPlatform,
+    pos?: { x: number; y: number; groupId?: string | null },
+  ) => void;
   repeatScreenAsInstance: (placementId: string) => void;
   detachPlacement: (placementId: string) => void;
   updateScreen: (screenId: string, patch: Partial<Omit<Screen, 'id' | 'blocks'>>) => void;
@@ -195,6 +201,13 @@ function getInitialTheme(): 'light' | 'dark' {
   return 'light';
 }
 
+function getInitialLocale(): Locale {
+  if (typeof window === 'undefined') return 'en';
+  const stored = window.localStorage.getItem('design-for-ai-locale');
+  if (stored === 'en' || stored === 'tr') return stored;
+  return window.navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+}
+
 export const useAppStore = create<AppState>((set, get) => {
   const mutateProject = (
     updater: (draft: Project) => void,
@@ -229,6 +242,7 @@ export const useAppStore = create<AppState>((set, get) => {
     selection: null,
     highlightedComponentId: null,
     theme: getInitialTheme(),
+    locale: getInitialLocale(),
     leftPanelOpen: true,
     leftTab: 'blocks',
     rightPanelOpen: true,
@@ -245,12 +259,14 @@ export const useAppStore = create<AppState>((set, get) => {
           const first = await fetchProject(projects[0].slug);
           set({ activeProject: first, past: [], future: [], selection: null });
         } else {
-          // Create a clean starter project on very first run so user can experience the canvas immediately
+          const locale = get().locale;
+          const dict = getDictionary(locale);
           const starter = await createProjectApi({
-            name: 'Örnek Mobil Akış',
-            description: 'Design for AI ile hızlıca düzenleyebileceğin örnek akış',
+            name: dict.app.starterProjectName,
+            description: dict.app.starterProjectDescription,
             platform: 'mobile',
             starter: true,
+            locale,
           });
           const refreshed = await fetchProjects();
           set({
@@ -291,7 +307,7 @@ export const useAppStore = create<AppState>((set, get) => {
     createNewProject: async (input) => {
       set({ loading: true });
       try {
-        const project = await createProjectApi(input);
+        const project = await createProjectApi({ ...input, locale: get().locale });
         const projects = await fetchProjects();
         set({
           activeProject: project,
@@ -334,6 +350,12 @@ export const useAppStore = create<AppState>((set, get) => {
         return { theme: next };
       }),
 
+    setLocale: (locale) => {
+      window.localStorage.setItem('design-for-ai-locale', locale);
+      document.documentElement.lang = locale;
+      set({ locale });
+    },
+
     setLeftPanelOpen: (open) => set({ leftPanelOpen: open }),
     setLeftTab: (tab) => set({ leftTab: tab, leftPanelOpen: true }),
     setRightPanelOpen: (open) => set({ rightPanelOpen: open }),
@@ -371,7 +393,12 @@ export const useAppStore = create<AppState>((set, get) => {
             selection: { type: 'group', id: g.id },
             rightTab: 'inspector',
             rightPanelOpen: true,
-            focusRequest: { x: g.x + g.width / 2, y: g.y + g.height / 2, zoom: 0.85, nonce: Date.now() },
+            focusRequest: {
+              x: g.x + g.width / 2,
+              y: g.y + g.height / 2,
+              zoom: 0.85,
+              nonce: Date.now(),
+            },
           });
         }
         return;
@@ -436,6 +463,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
     addFlowGroup: (pos) => {
       const id = genId('grp');
+      const dict = getDictionary(get().locale);
       const colors: GroupColor[] = ['blue', 'emerald', 'violet', 'amber', 'rose', 'slate'];
       const currentCount = get().activeProject?.flowGroups.length ?? 0;
       const nextY =
@@ -447,7 +475,7 @@ export const useAppStore = create<AppState>((set, get) => {
       mutateProject((d) => {
         d.flowGroups.push({
           id,
-          title: `Akış Grubu ${currentCount + 1}`,
+          title: formatMessage(dict.canvas.defaultGroupTitle, { n: currentCount + 1 }),
           description: '',
           color: colors[currentCount % colors.length],
           x: pos?.x ?? 60,
@@ -510,6 +538,7 @@ export const useAppStore = create<AppState>((set, get) => {
     addScreen: (platform, pos) => {
       const screenId = genId('scr');
       const placementId = genId('pl');
+      const dict = getDictionary(get().locale);
       const existingCount = Object.keys(get().activeProject?.screens ?? {}).length;
 
       mutateProject((d) => {
@@ -534,16 +563,21 @@ export const useAppStore = create<AppState>((set, get) => {
           }
         }
 
+        const nameTemplate =
+          platform === 'mobile'
+            ? dict.canvas.defaultMobileScreen
+            : dict.canvas.defaultWebScreen;
+
         d.screens[screenId] = {
           id: screenId,
-          name: `${platform === 'mobile' ? 'Mobil' : 'Web'} Ekran ${existingCount + 1}`,
+          name: formatMessage(nameTemplate, { n: existingCount + 1 }),
           platform,
           route: `/screen-${existingCount + 1}`,
           description: '',
           blocks: [
-            { id: genId('blk'), type: 'header', label: 'Başlık' },
-            { id: genId('blk'), type: 'card', label: 'Ana İçerik' },
-            { id: genId('blk'), type: 'button', label: 'Devam Et' },
+            { id: genId('blk'), type: 'header', label: dict.canvas.defaultHeaderBlock },
+            { id: genId('blk'), type: 'card', label: dict.canvas.defaultContentBlock },
+            { id: genId('blk'), type: 'button', label: dict.canvas.defaultButtonBlock },
           ],
         };
 
@@ -569,6 +603,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const sourcePl = project.placements.find((p) => p.id === placementId);
       if (!sourcePl) return;
       const newPlacementId = genId('pl');
+      const dict = getDictionary(get().locale);
 
       mutateProject((d) => {
         d.placements.push({
@@ -577,7 +612,7 @@ export const useAppStore = create<AppState>((set, get) => {
           groupId: sourcePl.groupId ?? null,
           x: sourcePl.x + 310,
           y: sourcePl.y + 30,
-          stateLabel: 'Tekrar / Varyant',
+          stateLabel: dict.canvas.defaultRepeatState,
         });
       });
       set({
@@ -594,11 +629,12 @@ export const useAppStore = create<AppState>((set, get) => {
       const origScreen = project.screens[pl.screenId];
       if (!origScreen) return;
       const newScreenId = genId('scr');
+      const dict = getDictionary(get().locale);
 
       mutateProject((d) => {
         const clonedScreen = structuredClone(origScreen);
         clonedScreen.id = newScreenId;
-        clonedScreen.name = `${origScreen.name} (Kopya)`;
+        clonedScreen.name = `${origScreen.name} ${dict.canvas.defaultCopySuffix}`;
         clonedScreen.blocks = clonedScreen.blocks.map((b) => ({ ...b, id: genId('blk') }));
         d.screens[newScreenId] = clonedScreen;
         const targetPl = d.placements.find((p) => p.id === placementId);
@@ -645,14 +681,16 @@ export const useAppStore = create<AppState>((set, get) => {
         const stillUsed = d.placements.some((p) => p.screenId === pl.screenId);
         if (!stillUsed) {
           delete d.screens[pl.screenId];
-          d.notes = d.notes.filter((n) => !(n.targetType === 'screen' && n.targetId === pl.screenId));
+          d.notes = d.notes.filter(
+            (n) => !(n.targetType === 'screen' && n.targetId === pl.screenId),
+          );
         }
       });
       set({ selection: null });
     },
 
     addBlockToScreen: (screenId, type, extra) => {
-      const catalog = UI_BLOCK_CATALOG.find((c) => c.type === type);
+      const dict = getDictionary(get().locale);
       const blockId = genId('blk');
       mutateProject((d) => {
         const s = d.screens[screenId];
@@ -660,7 +698,7 @@ export const useAppStore = create<AppState>((set, get) => {
         s.blocks.push({
           id: blockId,
           type,
-          label: extra?.label ?? catalog?.defaultLabel ?? type,
+          label: extra?.label ?? dict.blocks[type]?.defaultLabel ?? type,
           description: extra?.description,
           componentId: extra?.componentId ?? null,
           variant: extra?.variant,
@@ -717,11 +755,14 @@ export const useAppStore = create<AppState>((set, get) => {
       const blk = project?.screens[screenId]?.blocks.find((b) => b.id === blockId);
       if (!blk) return;
       const compId = genId('cmp');
+      const dict = getDictionary(get().locale);
       mutateProject((d) => {
         d.components.push({
           id: compId,
           name: blk.label.replace(/\s+/g, '') || 'CustomComponent',
-          description: blk.description ?? `${blk.type} tabanlı yeniden kullanılabilir komponent`,
+          description:
+            blk.description ??
+            formatMessage(dict.canvas.defaultComponentDescription, { type: blk.type }),
           baseBlockType: blk.type,
           propsHint: '',
           color: 'violet',
@@ -846,7 +887,7 @@ export const useAppStore = create<AppState>((set, get) => {
     applyAiActions: (actions) => {
       const current = get().activeProject;
       if (!current || actions.length === 0) return [];
-      const { project: next, summary } = applyCanvasActions(current, actions);
+      const { project: next, summary } = applyCanvasActions(current, actions, get().locale);
       const past = [...get().past.slice(-49), current];
       set({ activeProject: next, past, future: [] });
       scheduleSave(get, set);

@@ -15,18 +15,20 @@ import {
   Trash2,
   Unlink,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
-const GROUP_COLORS: Array<{ id: GroupColor; label: string; dot: string }> = [
-  { id: 'blue', label: 'Mavi', dot: 'bg-blue-500' },
-  { id: 'emerald', label: 'Yeşil', dot: 'bg-emerald-500' },
-  { id: 'violet', label: 'Mor', dot: 'bg-violet-500' },
-  { id: 'amber', label: 'Sarı', dot: 'bg-amber-500' },
-  { id: 'rose', label: 'Kırmızı', dot: 'bg-rose-500' },
-  { id: 'slate', label: 'Gri', dot: 'bg-slate-500' },
+const GROUP_COLOR_DOTS: Array<{ id: GroupColor; dot: string }> = [
+  { id: 'blue', dot: 'bg-blue-500' },
+  { id: 'emerald', dot: 'bg-emerald-500' },
+  { id: 'violet', dot: 'bg-violet-500' },
+  { id: 'amber', dot: 'bg-amber-500' },
+  { id: 'rose', dot: 'bg-rose-500' },
+  { id: 'slate', dot: 'bg-slate-500' },
 ];
 
 export function InspectorPanel() {
+  const { dict, fmt } = useI18n();
   const project = useAppStore((s) => s.activeProject);
   const selection = useAppStore((s) => s.selection);
 
@@ -60,21 +62,20 @@ export function InspectorPanel() {
     'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100';
   const labelClass = 'block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1';
 
-  // Nothing selected -> Project Overview Inspector
   if (!selection) {
     return (
       <div className="space-y-4 p-3.5">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Proje Ayarları
+            {dict.inspector.projectSettings}
           </h3>
           <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-            Canvas’ta bir grup, ekran, blok veya ok seçerek düzenleyebilirsin.
+            {dict.inspector.projectSettingsHint}
           </p>
         </div>
 
         <div>
-          <label className={labelClass}>Proje Adı</label>
+          <label className={labelClass}>{dict.inspector.projectName}</label>
           <input
             value={project.name}
             onChange={(e) => updateProjectMeta({ name: e.target.value })}
@@ -83,12 +84,12 @@ export function InspectorPanel() {
         </div>
 
         <div>
-          <label className={labelClass}>Açıklama (AI Bağlamı)</label>
+          <label className={labelClass}>{dict.inspector.projectDescription}</label>
           <textarea
             rows={4}
             value={project.description}
             onChange={(e) => updateProjectMeta({ description: e.target.value })}
-            placeholder="Projenin amacını, hedef kullanıcısını kısaca anlat..."
+            placeholder={dict.inspector.projectDescriptionPlaceholder}
             className={`${inputClass} resize-none`}
           />
         </div>
@@ -98,26 +99,25 @@ export function InspectorPanel() {
             <div className="text-base font-bold text-slate-800 dark:text-slate-100">
               {project.flowGroups.length}
             </div>
-            <div className="text-[10px] text-slate-400">Grup</div>
+            <div className="text-[10px] text-slate-400">{dict.inspector.statsGroups}</div>
           </div>
           <div>
             <div className="text-base font-bold text-slate-800 dark:text-slate-100">
               {Object.keys(project.screens).length}
             </div>
-            <div className="text-[10px] text-slate-400">Ekran</div>
+            <div className="text-[10px] text-slate-400">{dict.inspector.statsScreens}</div>
           </div>
           <div>
             <div className="text-base font-bold text-amber-600 dark:text-amber-400">
               {project.notes.filter((n) => n.status === 'open_question').length}
             </div>
-            <div className="text-[10px] text-slate-400">Açık Soru</div>
+            <div className="text-[10px] text-slate-400">{dict.inspector.statsOpenQuestions}</div>
           </div>
         </div>
       </div>
     );
   }
 
-  // Flow Group Inspector
   if (selection.type === 'group') {
     const group = project.flowGroups.find((g) => g.id === selection.id);
     if (!group) return null;
@@ -126,7 +126,7 @@ export function InspectorPanel() {
       <div className="space-y-4 p-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-            Akış Grubu
+            {dict.inspector.flowGroup}
           </h3>
           <button
             type="button"
@@ -134,12 +134,12 @@ export function InspectorPanel() {
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Sil
+            {dict.inspector.delete}
           </button>
         </div>
 
         <div>
-          <label className={labelClass}>Grup Başlığı</label>
+          <label className={labelClass}>{dict.inspector.groupTitle}</label>
           <input
             value={group.title}
             onChange={(e) => updateFlowGroup(group.id, { title: e.target.value })}
@@ -148,20 +148,20 @@ export function InspectorPanel() {
         </div>
 
         <div>
-          <label className={labelClass}>Açıklama / Akış Amacı</label>
+          <label className={labelClass}>{dict.inspector.groupDescription}</label>
           <textarea
             rows={3}
             value={group.description ?? ''}
             onChange={(e) => updateFlowGroup(group.id, { description: e.target.value })}
-            placeholder="Bu akış grubu neyi kapsıyor?"
+            placeholder={dict.inspector.groupDescriptionPlaceholder}
             className={`${inputClass} resize-none`}
           />
         </div>
 
         <div>
-          <label className={labelClass}>Renk</label>
+          <label className={labelClass}>{dict.inspector.color}</label>
           <div className="flex flex-wrap gap-1.5">
-            {GROUP_COLORS.map((c) => (
+            {GROUP_COLOR_DOTS.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -173,7 +173,7 @@ export function InspectorPanel() {
                 }`}
               >
                 <span className={`h-2.5 w-2.5 rounded-full ${c.dot}`} />
-                {c.label}
+                {dict.colors[c.id]}
               </button>
             ))}
           </div>
@@ -182,7 +182,6 @@ export function InspectorPanel() {
     );
   }
 
-  // Screen / Placement Inspector
   if (selection.type === 'placement') {
     const placement = project.placements.find((p) => p.id === selection.id);
     const screen = placement ? project.screens[placement.screenId] : null;
@@ -199,7 +198,7 @@ export function InspectorPanel() {
       <div className="space-y-4 p-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            Ekran Ayarları
+            {dict.inspector.screenSettings}
           </h3>
           <button
             type="button"
@@ -207,11 +206,10 @@ export function InspectorPanel() {
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Sil
+            {dict.inspector.delete}
           </button>
         </div>
 
-        {/* Screen Repeat & Detach actions */}
         <div className="flex gap-1.5">
           <button
             type="button"
@@ -219,23 +217,23 @@ export function InspectorPanel() {
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-200"
           >
             <CopyPlus className="h-3.5 w-3.5" />
-            Akışta Tekrarla
+            {dict.inspector.repeatInFlow}
           </button>
           {repeatCount > 1 && (
             <button
               type="button"
               onClick={() => detachPlacement(placement.id)}
-              title="Bu yerleşimi bağımsız yeni bir ekrana dönüştür"
+              title={dict.inspector.detachInstanceTitle}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
             >
               <Unlink className="h-3.5 w-3.5" />
-              Ayır
+              {dict.inspector.detachInstance}
             </button>
           )}
         </div>
 
         <div>
-          <label className={labelClass}>Ekran Adı</label>
+          <label className={labelClass}>{dict.inspector.screenName}</label>
           <input
             value={screen.name}
             onChange={(e) => updateScreen(screen.id, { name: e.target.value })}
@@ -245,7 +243,7 @@ export function InspectorPanel() {
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className={labelClass}>Platform</label>
+            <label className={labelClass}>{dict.inspector.platform}</label>
             <select
               value={screen.platform}
               onChange={(e) =>
@@ -253,12 +251,12 @@ export function InspectorPanel() {
               }
               className={inputClass}
             >
-              <option value="mobile">Mobile</option>
-              <option value="web">Web</option>
+              <option value="mobile">{dict.inspector.platformMobile}</option>
+              <option value="web">{dict.inspector.platformWeb}</option>
             </select>
           </div>
           <div>
-            <label className={labelClass}>Route / Path</label>
+            <label className={labelClass}>{dict.inspector.routePath}</label>
             <input
               value={screen.route ?? ''}
               onChange={(e) => updateScreen(screen.id, { route: e.target.value })}
@@ -269,31 +267,30 @@ export function InspectorPanel() {
         </div>
 
         <div>
-          <label className={labelClass}>Durum Etiketi (Bu yerleşime özel)</label>
+          <label className={labelClass}>{dict.inspector.stateLabel}</label>
           <input
             value={placement.stateLabel ?? ''}
             onChange={(e) => updatePlacement(placement.id, { stateLabel: e.target.value })}
-            placeholder="Örn: Boş Liste, Hata Durumu"
+            placeholder={dict.inspector.stateLabelPlaceholder}
             className={inputClass}
           />
         </div>
 
         <div>
-          <label className={labelClass}>AI İçin Ekran Notu</label>
+          <label className={labelClass}>{dict.inspector.screenAiNote}</label>
           <textarea
             rows={3}
             value={screen.description ?? ''}
             onChange={(e) => updateScreen(screen.id, { description: e.target.value })}
-            placeholder="Bu ekranın amacı, özel kuralları..."
+            placeholder={dict.inspector.screenAiNotePlaceholder}
             className={`${inputClass} resize-none`}
           />
         </div>
 
-        {/* Attached notes/questions */}
         <div className="space-y-2 border-t border-slate-200/80 pt-3 dark:border-slate-800">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
             <HelpCircle className="h-3.5 w-3.5 text-amber-500" />
-            <span>Ekran Notları & Sorular ({screenNotes.length})</span>
+            <span>{fmt(dict.inspector.screenNotesHeading, { count: screenNotes.length })}</span>
           </div>
 
           {screenNotes.map((n) => (
@@ -316,7 +313,7 @@ export function InspectorPanel() {
             <input
               value={quickNote}
               onChange={(e) => setQuickNote(e.target.value)}
-              placeholder="Açık soru veya not ekle..."
+              placeholder={dict.inspector.addNotePlaceholder}
               className={inputClass}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && quickNote.trim()) {
@@ -346,7 +343,7 @@ export function InspectorPanel() {
               }}
               className="shrink-0 rounded-lg bg-amber-500 px-2.5 text-xs font-semibold text-white hover:bg-amber-600"
             >
-              Ekle
+              {dict.leftPanel.addButton}
             </button>
           </div>
         </div>
@@ -354,7 +351,6 @@ export function InspectorPanel() {
     );
   }
 
-  // UI Block Inspector
   if (selection.type === 'block') {
     const screen = project.screens[selection.screenId];
     const block = screen?.blocks.find((b) => b.id === selection.id);
@@ -364,7 +360,7 @@ export function InspectorPanel() {
       <div className="space-y-4 p-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            UI Bloğu ({screen.name})
+            {fmt(dict.inspector.uiBlockHeading, { screen: screen.name })}
           </h3>
           <button
             type="button"
@@ -372,7 +368,7 @@ export function InspectorPanel() {
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Sil
+            {dict.inspector.delete}
           </button>
         </div>
 
@@ -382,19 +378,19 @@ export function InspectorPanel() {
             onClick={() => reorderBlock(screen.id, block.id, 'up')}
             className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
           >
-            <ArrowUp className="h-3 w-3" /> Yukarı
+            <ArrowUp className="h-3 w-3" /> {dict.inspector.moveUp}
           </button>
           <button
             type="button"
             onClick={() => reorderBlock(screen.id, block.id, 'down')}
             className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 py-1 text-[11px] text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
           >
-            <ArrowDown className="h-3 w-3" /> Aşağı
+            <ArrowDown className="h-3 w-3" /> {dict.inspector.moveDown}
           </button>
         </div>
 
         <div>
-          <label className={labelClass}>Etiket / Metin</label>
+          <label className={labelClass}>{dict.inspector.blockLabel}</label>
           <input
             value={block.label}
             onChange={(e) => updateBlock(screen.id, block.id, { label: e.target.value })}
@@ -403,7 +399,7 @@ export function InspectorPanel() {
         </div>
 
         <div>
-          <label className={labelClass}>Blok Tipi</label>
+          <label className={labelClass}>{dict.inspector.blockType}</label>
           <select
             value={block.type}
             onChange={(e) =>
@@ -413,25 +409,25 @@ export function InspectorPanel() {
           >
             {UI_BLOCK_CATALOG.map((item) => (
               <option key={item.type} value={item.type}>
-                {item.label}
+                {dict.blocks[item.type].label}
               </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className={labelClass}>AI Uygulama Notu</label>
+          <label className={labelClass}>{dict.inspector.blockAiNote}</label>
           <textarea
             rows={3}
             value={block.description ?? ''}
             onChange={(e) => updateBlock(screen.id, block.id, { description: e.target.value })}
-            placeholder="Validasyon, davranış veya veri kaynağı notu..."
+            placeholder={dict.inspector.blockAiNotePlaceholder}
             className={`${inputClass} resize-none`}
           />
         </div>
 
         <div>
-          <label className={labelClass}>Reusable Component Bağı</label>
+          <label className={labelClass}>{dict.inspector.componentLink}</label>
           <select
             value={block.componentId ?? ''}
             onChange={(e) =>
@@ -439,7 +435,7 @@ export function InspectorPanel() {
             }
             className={inputClass}
           >
-            <option value="">Yok (Tekil blok)</option>
+            <option value="">{dict.inspector.noComponentLink}</option>
             {project.components.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -455,14 +451,13 @@ export function InspectorPanel() {
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-violet-600 py-1.5 text-xs font-semibold text-white hover:bg-violet-500"
           >
             <Component className="h-3.5 w-3.5" />
-            Reusable Component Yap
+            {dict.inspector.makeReusableComponent}
           </button>
         )}
       </div>
     );
   }
 
-  // Flow Edge Inspector
   if (selection.type === 'edge') {
     const edge = project.edges.find((e) => e.id === selection.id);
     if (!edge) return null;
@@ -471,7 +466,7 @@ export function InspectorPanel() {
       <div className="space-y-4 p-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            Akış Oku (Geçiş)
+            {dict.inspector.flowEdgeHeading}
           </h3>
           <button
             type="button"
@@ -479,32 +474,32 @@ export function InspectorPanel() {
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Sil
+            {dict.inspector.delete}
           </button>
         </div>
 
         <div>
-          <label className={labelClass}>Aksiyon / Etiket</label>
+          <label className={labelClass}>{dict.inspector.edgeLabel}</label>
           <input
             value={edge.label ?? ''}
             onChange={(e) => updateEdge(edge.id, { label: e.target.value })}
-            placeholder="Örn: Giriş başarılı"
+            placeholder={dict.inspector.edgeLabelPlaceholder}
             className={inputClass}
           />
         </div>
 
         <div>
-          <label className={labelClass}>Koşul (Opsiyonel)</label>
+          <label className={labelClass}>{dict.inspector.edgeCondition}</label>
           <input
             value={edge.condition ?? ''}
             onChange={(e) => updateEdge(edge.id, { condition: e.target.value })}
-            placeholder="Örn: user.isVerified === true"
+            placeholder={dict.inspector.edgeConditionPlaceholder}
             className={`${inputClass} font-mono`}
           />
         </div>
 
         <div>
-          <label className={labelClass}>Akış Tipi</label>
+          <label className={labelClass}>{dict.inspector.edgeType}</label>
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
@@ -515,7 +510,7 @@ export function InspectorPanel() {
                   : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
               }`}
             >
-              Ana Akış (Düz)
+              {dict.inspector.edgeSolid}
             </button>
             <button
               type="button"
@@ -526,7 +521,7 @@ export function InspectorPanel() {
                   : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
               }`}
             >
-              Alternatif / Hata
+              {dict.inspector.edgeDashed}
             </button>
           </div>
         </div>
@@ -534,7 +529,6 @@ export function InspectorPanel() {
     );
   }
 
-  // Sticky Note Inspector
   if (selection.type === 'note') {
     const note = project.notes.find((n) => n.id === selection.id);
     if (!note) return null;
@@ -543,7 +537,7 @@ export function InspectorPanel() {
       <div className="space-y-4 p-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-            Not / Açık Soru
+            {dict.inspector.noteHeading}
           </h3>
           <button
             type="button"
@@ -551,25 +545,25 @@ export function InspectorPanel() {
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Sil
+            {dict.inspector.delete}
           </button>
         </div>
 
         <div>
-          <label className={labelClass}>Durum</label>
+          <label className={labelClass}>{dict.inspector.status}</label>
           <select
             value={note.status}
             onChange={(e) => updateNote(note.id, { status: e.target.value as NoteStatus })}
             className={inputClass}
           >
-            <option value="open_question">Açık Soru (Belirsiz)</option>
-            <option value="note">Bilgi / AI Notu</option>
-            <option value="resolved">Çözüldü</option>
+            <option value="open_question">{dict.inspector.statusOpenQuestion}</option>
+            <option value="note">{dict.inspector.statusNote}</option>
+            <option value="resolved">{dict.inspector.statusResolved}</option>
           </select>
         </div>
 
         <div>
-          <label className={labelClass}>Başlık</label>
+          <label className={labelClass}>{dict.inspector.title}</label>
           <input
             value={note.title ?? ''}
             onChange={(e) => updateNote(note.id, { title: e.target.value })}
@@ -578,7 +572,7 @@ export function InspectorPanel() {
         </div>
 
         <div>
-          <label className={labelClass}>İçerik</label>
+          <label className={labelClass}>{dict.inspector.content}</label>
           <textarea
             rows={5}
             value={note.content}

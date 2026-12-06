@@ -10,9 +10,11 @@ import {
   StickyNote,
   Trash2,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
 export function LeftPanel() {
+  const { dict, fmt } = useI18n();
   const project = useAppStore((s) => s.activeProject);
   const leftPanelOpen = useAppStore((s) => s.leftPanelOpen);
   const leftTab = useAppStore((s) => s.leftTab);
@@ -61,7 +63,7 @@ export function LeftPanel() {
           }`}
         >
           <Box className="h-3.5 w-3.5" />
-          <span>Bloklar</span>
+          <span>{dict.leftPanel.tabs.blocks}</span>
         </button>
 
         <button
@@ -74,7 +76,7 @@ export function LeftPanel() {
           }`}
         >
           <Component className="h-3.5 w-3.5" />
-          <span>Komp.</span>
+          <span>{dict.leftPanel.tabs.components}</span>
         </button>
 
         <button
@@ -87,7 +89,7 @@ export function LeftPanel() {
           }`}
         >
           <HelpCircle className="h-3.5 w-3.5" />
-          <span>Sorular</span>
+          <span>{dict.leftPanel.tabs.questions}</span>
           {openQuestions.length > 0 && (
             <span className="rounded-full bg-amber-200 px-1.5 text-[10px] font-bold text-amber-900 dark:bg-amber-800 dark:text-amber-100">
               {openQuestions.length}
@@ -101,14 +103,13 @@ export function LeftPanel() {
         {leftTab === 'blocks' && (
           <div className="space-y-4">
             <p className="rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
-              Bir ekranın üstüne <strong>sürükle-bırak</strong> yap ya da ekran seçiliyken bloğa{' '}
-              <strong>tıkla</strong>.
+              {dict.leftPanel.blocksHintPrefix}
             </p>
 
             {(['layout', 'content'] as const).map((cat) => (
               <div key={cat} className="space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {cat === 'layout' ? 'Yapısal Bloklar' : 'İçerik & Aksiyon'}
+                  {cat === 'layout' ? dict.leftPanel.layoutBlocks : dict.leftPanel.contentBlocks}
                 </div>
                 <div className="grid grid-cols-1 gap-1.5">
                   {UI_BLOCK_CATALOG.filter((b) => b.category === cat).map((item) => (
@@ -126,7 +127,7 @@ export function LeftPanel() {
                       }}
                       className="flex cursor-grab items-center justify-between rounded-lg border border-slate-200/90 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/40 active:cursor-grabbing dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-indigo-500/60"
                     >
-                      <span>{item.label}</span>
+                      <span>{dict.blocks[item.type].label}</span>
                       <span className="font-mono text-[10px] text-slate-400">{item.type}</span>
                     </div>
                   ))}
@@ -154,12 +155,12 @@ export function LeftPanel() {
               className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700/80 dark:bg-slate-800/60"
             >
               <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                Yeni Reusable Komponent
+                {dict.leftPanel.newComponentHeading}
               </div>
               <input
                 value={newCompName}
                 onChange={(e) => setNewCompName(e.target.value)}
-                placeholder="Örn: ProductCard"
+                placeholder={dict.leftPanel.componentPlaceholder}
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
               <div className="flex gap-1.5">
@@ -179,14 +180,14 @@ export function LeftPanel() {
                   className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-violet-500"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Ekle
+                  {dict.leftPanel.addButton}
                 </button>
               </div>
             </form>
 
             {project.components.length === 0 ? (
               <p className="py-4 text-center text-xs text-slate-400">
-                Henüz komponent yok. Bir bloğu seçip "Komponent Yap" diyebilirsin.
+                {dict.leftPanel.noComponents}
               </p>
             ) : (
               <div className="space-y-2">
@@ -214,14 +215,17 @@ export function LeftPanel() {
                             {comp.name}
                           </div>
                           <div className="text-[10px] text-slate-400">
-                            {comp.baseBlockType} · {usedCount} ekranda
+                            {fmt(dict.leftPanel.usedInScreens, {
+                              type: comp.baseBlockType,
+                              count: usedCount,
+                            })}
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setHighlightedComponentId(comp.id)}
-                            title="Kullanıldığı ekranları vurgula"
+                            title={dict.leftPanel.highlightScreensTitle}
                             className={`rounded p-1 transition ${
                               isHighlighted
                                 ? 'bg-violet-600 text-white'
@@ -233,7 +237,7 @@ export function LeftPanel() {
                           <button
                             type="button"
                             onClick={() => deleteComponent(comp.id)}
-                            title="Komponenti sil"
+                            title={dict.leftPanel.deleteComponentTitle}
                             className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -246,7 +250,7 @@ export function LeftPanel() {
                           onClick={() => addComponentToScreen(activeScreenId, comp.id)}
                           className="mt-2 w-full rounded-md bg-violet-50 py-1 text-[11px] font-medium text-violet-700 hover:bg-violet-100 dark:bg-violet-900/40 dark:text-violet-200"
                         >
-                          + Seçili Ekrana Ekle
+                          {dict.leftPanel.addToSelectedScreen}
                         </button>
                       )}
                     </div>
@@ -264,7 +268,7 @@ export function LeftPanel() {
                 e.preventDefault();
                 if (!newQContent.trim()) return;
                 addNote({
-                  title: newQTitle.trim() || 'Açık Soru',
+                  title: newQTitle.trim() || dict.canvas.stickyOpenQuestion,
                   content: newQContent.trim(),
                   status: 'open_question',
                   targetType: activeScreenId ? 'screen' : 'canvas',
@@ -276,35 +280,35 @@ export function LeftPanel() {
               className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/60 p-2.5 dark:border-amber-800/50 dark:bg-amber-950/30"
             >
               <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-                Hızlı Açık Soru Ekle
+                {dict.leftPanel.quickQuestionHeading}
               </div>
               <input
                 value={newQTitle}
                 onChange={(e) => setNewQTitle(e.target.value)}
-                placeholder="Başlık (opsiyonel)"
+                placeholder={dict.leftPanel.titleOptionalPlaceholder}
                 className="w-full rounded-lg border border-amber-200 bg-white px-2 py-1 text-xs outline-none focus:border-amber-500 dark:border-amber-800 dark:bg-slate-900 dark:text-slate-100"
               />
               <textarea
                 rows={2}
                 value={newQContent}
                 onChange={(e) => setNewQContent(e.target.value)}
-                placeholder="Belirsiz olan nokta nedir?"
+                placeholder={dict.leftPanel.questionPlaceholder}
                 className="w-full resize-none rounded-lg border border-amber-200 bg-white px-2 py-1 text-xs outline-none focus:border-amber-500 dark:border-amber-800 dark:bg-slate-900 dark:text-slate-100"
               />
               <button
                 type="submit"
                 className="w-full rounded-lg bg-amber-500 py-1 text-xs font-semibold text-white hover:bg-amber-600"
               >
-                + {activeScreenId ? 'Seçili Ekrana Ekle' : 'Canvas’a Ekle'}
+                {activeScreenId ? dict.leftPanel.addToScreen : dict.leftPanel.addToCanvas}
               </button>
             </form>
 
             <div className="space-y-2">
               <div className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                Açık Sorular ({openQuestions.length})
+                {fmt(dict.leftPanel.openQuestionsHeading, { count: openQuestions.length })}
               </div>
               {openQuestions.length === 0 ? (
-                <p className="text-xs text-slate-400">Çözülmemiş açık soru yok.</p>
+                <p className="text-xs text-slate-400">{dict.leftPanel.noOpenQuestions}</p>
               ) : (
                 openQuestions.map((note) => (
                   <div
@@ -314,11 +318,11 @@ export function LeftPanel() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-xs font-semibold text-amber-950 dark:text-amber-100">
-                        {note.title || 'Açık Soru'}
+                        {note.title || dict.canvas.stickyOpenQuestion}
                       </span>
                       <button
                         type="button"
-                        title="Çözüldü işaretle"
+                        title={dict.leftPanel.markResolvedTitle}
                         onClick={(e) => {
                           e.stopPropagation();
                           updateNote(note.id, { status: 'resolved' });
@@ -339,7 +343,7 @@ export function LeftPanel() {
             {otherNotes.length > 0 && (
               <div className="space-y-2 pt-2">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Diğer Notlar & Çözülenler ({otherNotes.length})
+                  {fmt(dict.leftPanel.otherNotesHeading, { count: otherNotes.length })}
                 </div>
                 {otherNotes.map((note) => (
                   <div
@@ -353,7 +357,7 @@ export function LeftPanel() {
                       ) : (
                         <StickyNote className="h-3 w-3 text-sky-500" />
                       )}
-                      <span className="truncate">{note.title || 'Not'}</span>
+                      <span className="truncate">{note.title || dict.canvas.stickyNote}</span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
                       {note.content}

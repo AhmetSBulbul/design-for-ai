@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { AiProviderId } from '@design-for-ai/shared';
 import {
+  AlertCircle,
   CheckCircle2,
   Loader2,
   Send,
   Sparkles,
   Square,
   Undo2,
-  AlertCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { streamAiChat } from '../../lib/api';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -20,13 +21,8 @@ interface ChatMessage {
   error?: string;
 }
 
-const QUICK_PROMPTS = [
-  'Kayıt + şifre sıfırlama akışı ekle ve e-posta doğrulama konusunu açık soru bırak',
-  'Mevcut akıştaki eksik hata / boş durum ekranlarını önerip ekle',
-  'Tekrar kullanılabilecek ortak komponentleri çıkar',
-];
-
 export function AiCompanionPanel() {
+  const { locale, dict, fmt } = useI18n();
   const project = useAppStore((s) => s.activeProject);
   const providers = useAppStore((s) => s.providers);
   const applyAiActions = useAppStore((s) => s.applyAiActions);
@@ -36,15 +32,24 @@ export function AiCompanionPanel() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
-  const [statusText, setStatusText] = useState('');
+  const [statusCode, setStatusCode] = useState<'preparing' | 'starting' | 'generating' | ''>('');
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, statusText]);
+  }, [messages, statusCode]);
 
   const activeProviderInfo = providers.find((p) => p.id === selectedProvider);
+
+  const resolvedStatusText =
+    statusCode === 'preparing'
+      ? dict.ai.statusPreparing
+      : statusCode === 'starting'
+        ? dict.ai.statusStarting
+        : statusCode === 'generating'
+          ? dict.ai.statusGenerating
+          : '';
 
   const sendMessage = async (textToSend?: string) => {
     const content = (textToSend ?? input).trim();
@@ -67,7 +72,7 @@ export function AiCompanionPanel() {
     ]);
     setInput('');
     setStreaming(true);
-    setStatusText('Lokal CLI hazırlanıyor...');
+    setStatusCode('preparing');
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -77,11 +82,16 @@ export function AiCompanionPanel() {
         provider: selectedProvider,
         message: content,
         project,
+        locale,
         history,
         signal: controller.signal,
-        onStatus: (status) => setStatusText(status),
+        onStatus: (status) => {
+          if (status === 'starting' || status === 'generating') {
+            setStatusCode(status);
+          }
+        },
         onDelta: (delta) => {
-          setStatusText('');
+          setStatusCode('');
           setMessages((prev) =>
             prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + delta } : m)),
           );
@@ -108,7 +118,7 @@ export function AiCompanionPanel() {
               m.id === assistantId
                 ? {
                     ...m,
-                    content: m.content || 'İstek tamamlanamadı.',
+                    content: m.content || dict.ai.failedMessage,
                     error: errMsg,
                   }
                 : m,
@@ -126,7 +136,7 @@ export function AiCompanionPanel() {
       }
     } finally {
       setStreaming(false);
-      setStatusText('');
+      setStatusCode('');
       abortRef.current = null;
     }
   };
@@ -137,7 +147,7 @@ export function AiCompanionPanel() {
       <div className="border-b border-slate-200/80 px-3 py-2.5 dark:border-slate-800">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-            Lokal CLI Motoru
+            {dict.ai.localCliEngine}
           </span>
           <select
             value={selectedProvider}
@@ -146,14 +156,14 @@ export function AiCompanionPanel() {
           >
             {providers.map((p) => (
               <option key={p.id} value={p.id} disabled={!p.supportedInV1}>
-                {p.name} {p.available ? '●' : '(bulunamadı)'}
+                {p.name} {p.available ? '●' : dict.ai.notFoundSuffix}
               </option>
             ))}
           </select>
         </div>
         {activeProviderInfo && !activeProviderInfo.available && (
           <p className="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400">
-            `{activeProviderInfo.command}` komutu PATH içinde bulunamadı.
+            {fmt(dict.ai.binaryMissing, { command: activeProviderInfo.command })}
           </p>
         )}
       </div>
@@ -165,17 +175,16 @@ export function AiCompanionPanel() {
             <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/60 p-3 text-xs leading-relaxed text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-100">
               <div className="mb-1 flex items-center gap-1.5 font-semibold">
                 <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                <span>AI Akış Asistanı</span>
+                <span>{dict.ai.welcomeTitle}</span>
               </div>
-              Kafandaki akışı anlat; ekranları, blokları, geçiş oklarını ve belirsiz soruları
-              canvas’a otomatik ekleyeyim.
+              {dict.ai.welcomeBody}
             </div>
 
             <div className="space-y-1.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Hızlı Örnekler
+                {dict.ai.quickExamples}
               </div>
-              {QUICK_PROMPTS.map((q) => (
+              {dict.ai.prompts.map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -210,17 +219,17 @@ export function AiCompanionPanel() {
                   <div className="mb-1 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1 font-semibold">
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      Canvas’a Uygulandı ({msg.appliedSummary.length})
+                      {fmt(dict.ai.appliedToCanvas, { count: msg.appliedSummary.length })}
                     </span>
                     <button
                       type="button"
                       onClick={undo}
                       className="inline-flex items-center gap-1 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-white dark:bg-slate-800 dark:text-slate-200"
                     >
-                      <Undo2 className="h-3 w-3" /> Geri Al
+                      <Undo2 className="h-3 w-3" /> {dict.ai.undo}
                     </button>
                   </div>
-                  <ul className="space-y-0.5 pl-4 list-disc">
+                  <ul className="list-disc space-y-0.5 pl-4">
                     {msg.appliedSummary.map((line, i) => (
                       <li key={i}>{line}</li>
                     ))}
@@ -238,10 +247,10 @@ export function AiCompanionPanel() {
           ))
         )}
 
-        {statusText && (
+        {resolvedStatusText && (
           <div className="flex items-center gap-1.5 text-[11px] text-indigo-600 dark:text-indigo-400">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>{statusText}</span>
+            <span>{resolvedStatusText}</span>
           </div>
         )}
         <div ref={bottomRef} />
@@ -260,14 +269,14 @@ export function AiCompanionPanel() {
                 void sendMessage();
               }
             }}
-            placeholder="Akış veya ekran anlat... (Enter gönderir)"
+            placeholder={dict.ai.inputPlaceholder}
             className="flex-1 resize-none bg-transparent px-1.5 py-1 text-xs text-slate-800 outline-none dark:text-slate-100"
           />
           {streaming ? (
             <button
               type="button"
               onClick={() => abortRef.current?.abort()}
-              title="Durdur"
+              title={dict.ai.stopTitle}
               className="rounded-lg bg-rose-500 p-2 text-white hover:bg-rose-600"
             >
               <Square className="h-3.5 w-3.5" />
@@ -277,7 +286,7 @@ export function AiCompanionPanel() {
               type="button"
               disabled={!input.trim() || !project}
               onClick={() => void sendMessage()}
-              title="Gönder"
+              title={dict.ai.sendTitle}
               className="rounded-lg bg-indigo-600 p-2 text-white transition hover:bg-indigo-500 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />

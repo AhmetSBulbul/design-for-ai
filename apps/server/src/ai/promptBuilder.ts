@@ -1,4 +1,4 @@
-import { CanvasAction, CanvasActionBatchSchema, Project } from '@design-for-ai/shared';
+import { CanvasAction, CanvasActionBatchSchema, Locale, Project } from '@design-for-ai/shared';
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
@@ -63,24 +63,30 @@ function summarizeProjectForPrompt(project: Project): string {
 export function buildCompanionPrompt(params: {
   project: Project;
   message: string;
+  locale?: Locale;
   history?: ChatTurn[];
 }): string {
   const recentHistory = (params.history ?? []).slice(-6);
   const historyText =
     recentHistory.length > 0
       ? recentHistory
-          .map((m) => `${m.role === 'user' ? 'Kullanıcı' : 'Asistan'}: ${m.content}`)
+          .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
           .join('\n')
-      : '(İlk mesaj)';
+      : '(First message)';
 
-  return `Sen "Design for AI" uygulamasının içinde çalışan bir UI Wireframe & Kullanıcı Akışı (User Flow) tasarım asistanısın.
-ÖNEMLİ: Dosya sistemi veya shell araçlarını KULLANMA. Sadece metin ve yapısal JSON aksiyonları üret.
+  const languageHint =
+    params.locale === 'tr'
+      ? 'Respond in Turkish (matching the user prompt language) and use Turkish labels for new screens/blocks unless the user writes in English.'
+      : 'Respond in English (or match the exact language of the user prompt).';
 
-Kullanıcının istediği akışları, ekranları, basit UI bloklarını, yeniden kullanılabilir komponentleri, geçiş oklarını ve belirsiz noktaları (açık sorular) hızlıca planlamasına yardım ediyorsun.
+  return `You are the built-in UI Wireframe & User Flow assistant inside "Design for AI".
+IMPORTANT: Do NOT call any filesystem, terminal, browser, or external tools. Output text and structured JSON canvas actions only.
 
-Cevap formatın:
-1. Önce kullanıcıya kısa, taranabilir, madde madde özet ver (Türkçe soruyorsa Türkçe).
-2. Eğer canvas'ta değişiklik yapman gerekiyorsa (ekran, akış grubu, blok, ok, komponent veya not ekleme), cevabının EN SONUNA aşağıdaki formatta geçerli bir JSON kod bloğu ekle:
+Help the user plan user flows, screens, simple wireframe UI blocks, reusable components, transitions, and unresolved open questions.
+
+Response format:
+1. Start with a short, scannable bulleted summary. ${languageHint}
+2. Whenever canvas changes are needed (adding/updating flow groups, screens, blocks, edges, components, or notes), append ONE valid fenced JSON block at the VERY END of your reply:
 
 \`\`\`json:canvas-actions
 {
@@ -90,30 +96,31 @@ Cevap formatın:
 }
 \`\`\`
 
-Desteklenen action tipleri:
+Supported action types:
 - { "type": "add_flow_group", "id": "grp-...", "title": "...", "description": "...", "color": "blue|emerald|amber|violet|rose|slate" }
 - { "type": "add_component", "id": "cmp-...", "name": "ProductCard", "baseBlockType": "card", "description": "...", "propsHint": "title, price" }
 - { "type": "add_screen", "screenId": "scr-...", "placementId": "pl-...", "name": "...", "platform": "mobile|web", "route": "/...", "description": "...", "groupId": "grp-...", "blocks": [{ "id": "blk-...", "type": "header|nav|sidebar|button|input|card|list|modal|text|image|badge|state|section", "label": "...", "description": "...", "componentId": "cmp-..." }] }
-- { "type": "add_screen_instance", "placementId": "pl-...", "screenId": "scr-...", "groupId": "grp-...", "stateLabel": "Hata Durumu", "instanceNote": "..." }
+- { "type": "add_screen_instance", "placementId": "pl-...", "screenId": "scr-...", "groupId": "grp-...", "stateLabel": "Error State", "instanceNote": "..." }
 - { "type": "add_block", "screenId": "scr-...", "blockId": "blk-...", "blockType": "button|input|...", "label": "...", "description": "..." }
-- { "type": "connect_flow", "sourcePlacementId": "pl-...", "sourceBlockId": "blk-...", "targetPlacementId": "pl-...", "label": "Giriş başarılı", "style": "solid|dashed" }
+- { "type": "connect_flow", "sourcePlacementId": "pl-...", "sourceBlockId": "blk-...", "targetPlacementId": "pl-...", "label": "Auth success", "style": "solid|dashed" }
 - { "type": "add_note", "title": "...", "content": "...", "status": "open_question|note", "targetType": "screen|group|canvas", "targetId": "scr-...|grp-..." }
 - { "type": "resolve_note", "noteId": "note-...", "resolution": "..." }
 
-Kurallar:
-- Akışları mantıklı Flow Group'lar içine sar.
-- Aynı ekran başka bir akışta tekrar kullanılıyorsa \`add_screen_instance\` kullan.
-- Koordinat (x, y) vermek zorunda değilsin; sistem otomatik düzenler.
-- Belirsiz kalan tasarım kararlarını \`add_note\` ile \`status: "open_question"\` olarak ekle.
-- Sadece soru soruluyorsa veya sohbet ediliyorsa json bloğu ekleme.
+Rules:
+- Organize related journeys inside Flow Groups.
+- Reuse existing screens across flows via \`add_screen_instance\` instead of duplicating screens.
+- Reuse existing Reusable Components by setting \`componentId\` on matching blocks.
+- Omit x/y coordinates; layout is computed automatically.
+- Capture undecided product choices with \`add_note\` using \`status: "open_question"\`.
+- If the user is only asking a question or brainstorming without canvas edits, omit the JSON block.
 
-MEVCUT PROJE DURUMU:
+CURRENT PROJECT STATE:
 ${summarizeProjectForPrompt(params.project)}
 
-SOHBET GEÇMİŞİ:
+CHAT HISTORY:
 ${historyText}
 
-KULLANICININ YENİ MESAJI:
+NEW USER MESSAGE:
 ${params.message}`;
 }
 
@@ -141,20 +148,22 @@ export function extractCanvasActions(fullText: string): {
     const validated = CanvasActionBatchSchema.safeParse(parsed);
     if (!validated.success) {
       return {
-        displayMessage: displayMessage || 'Önerilen değişiklikler üretildi ancak şema doğrulamasından geçemedi.',
+        displayMessage,
         actions: [],
-        parseWarning: validated.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+        parseWarning: validated.error.issues
+          .map((i) => `${i.path.join('.')}: ${i.message}`)
+          .join('; '),
       };
     }
     return {
-      displayMessage: displayMessage || 'Canvas değişiklikleri hazırlandı.',
+      displayMessage,
       actions: validated.data.actions,
     };
   } catch (err: unknown) {
     return {
       displayMessage: displayMessage || fullText.trim(),
       actions: [],
-      parseWarning: `JSON parse hatası: ${(err as Error).message}`,
+      parseWarning: `JSON parse error: ${(err as Error).message}`,
     };
   }
 }

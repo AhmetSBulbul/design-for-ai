@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { NoteItem } from '@design-for-ai/shared';
 import { CheckCircle2, HelpCircle, StickyNote } from 'lucide-react';
+import { useI18n } from '../../i18n';
 
 export interface StickyNoteNodeData {
   note: NoteItem;
@@ -10,26 +11,27 @@ export interface StickyNoteNodeData {
 
 export const StickyNoteNode = memo(function StickyNoteNode({ data, selected }: NodeProps) {
   const { note } = data as StickyNoteNodeData;
+  const { dict } = useI18n();
 
   const statusStyles =
     note.status === 'open_question'
       ? {
           wrap: 'border-amber-300 bg-amber-50/95 text-amber-950 dark:border-amber-600/70 dark:bg-amber-950/75 dark:text-amber-100',
           badge: 'bg-amber-200/80 text-amber-900 dark:bg-amber-800/70 dark:text-amber-100',
-          label: 'Açık Soru',
+          label: dict.canvas.stickyOpenQuestion,
           Icon: HelpCircle,
         }
       : note.status === 'resolved'
         ? {
             wrap: 'border-emerald-300 bg-emerald-50/95 text-emerald-950 dark:border-emerald-600/70 dark:bg-emerald-950/75 dark:text-emerald-100',
             badge: 'bg-emerald-200/80 text-emerald-900 dark:bg-emerald-800/70 dark:text-emerald-100',
-            label: 'Çözüldü',
+            label: dict.canvas.stickyResolved,
             Icon: CheckCircle2,
           }
         : {
             wrap: 'border-sky-300 bg-sky-50/95 text-sky-950 dark:border-sky-600/70 dark:bg-sky-950/75 dark:text-sky-100',
             badge: 'bg-sky-200/80 text-sky-900 dark:bg-sky-800/70 dark:text-sky-100',
-            label: 'Not',
+            label: dict.canvas.stickyNote,
             Icon: StickyNote,
           };
 

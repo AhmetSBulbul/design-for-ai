@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { exportProjectToJson, exportProjectToMarkdown } from '@design-for-ai/shared';
 import { Check, Copy, Download, FileCode, FileText, X } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { fetchProjectExport } from '../../lib/api';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -10,6 +11,7 @@ interface ExportModalProps {
 }
 
 export function ExportModal({ open, onClose }: ExportModalProps) {
+  const { dict, fmt } = useI18n();
   const project = useAppStore((s) => s.activeProject);
   const [tab, setTab] = useState<'markdown' | 'json'>('markdown');
   const [exportDir, setExportDir] = useState<string>('');
@@ -50,11 +52,11 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              AI-Ready Export — {project.name}
+              {fmt(dict.exportModal.title, { name: project.name })}
             </h2>
             {exportDir && (
               <p className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                Otomatik kaydedildi: {exportDir}
+                {fmt(dict.exportModal.autoSavedAt, { dir: exportDir })}
               </p>
             )}
           </div>
@@ -79,7 +81,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
-              flow.md (AI Spec)
+              {dict.exportModal.tabMarkdown}
             </button>
             <button
               type="button"
@@ -91,7 +93,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
               }`}
             >
               <FileCode className="h-3.5 w-3.5" />
-              flow.json
+              {dict.exportModal.tabJson}
             </button>
           </div>
 
@@ -101,8 +103,12 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
               onClick={() => void handleCopy()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? 'Kopyalandı' : 'Kopyala'}
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copied ? dict.exportModal.copied : dict.exportModal.copy}
             </button>
             <button
               type="button"
@@ -110,7 +116,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
             >
               <Download className="h-3.5 w-3.5" />
-              İndir
+              {dict.exportModal.download}
             </button>
           </div>
         </div>

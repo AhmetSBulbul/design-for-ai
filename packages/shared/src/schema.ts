@@ -170,23 +170,26 @@ export const ProviderStatusSchema = z.object({
 });
 export type ProviderStatus = z.infer<typeof ProviderStatusSchema>;
 
+export const LocaleSchema = z.enum(['en', 'tr']);
+export type Locale = z.infer<typeof LocaleSchema>;
+
 export const UI_BLOCK_CATALOG: Array<{
   type: UIBlockType;
   label: string;
   defaultLabel: string;
   category: 'layout' | 'content';
 }> = [
-  { type: 'header', label: 'Header / AppBar', defaultLabel: 'Üst Başlık', category: 'layout' },
-  { type: 'nav', label: 'Tab Bar / Nav', defaultLabel: 'Alt Menü', category: 'layout' },
-  { type: 'sidebar', label: 'Sidebar / Drawer', defaultLabel: 'Yan Menü', category: 'layout' },
-  { type: 'section', label: 'Section / Kutu', defaultLabel: 'Bölüm', category: 'layout' },
-  { type: 'modal', label: 'Modal / Sheet', defaultLabel: 'Onay Penceresi', category: 'layout' },
-  { type: 'button', label: 'Button', defaultLabel: 'Devam Et', category: 'content' },
-  { type: 'input', label: 'Input / Form', defaultLabel: 'Metin Alanı', category: 'content' },
-  { type: 'card', label: 'Card', defaultLabel: 'İçerik Kartı', category: 'content' },
-  { type: 'list', label: 'List / Table', defaultLabel: 'Liste', category: 'content' },
-  { type: 'text', label: 'Text / Başlık', defaultLabel: 'Açıklama Metni', category: 'content' },
-  { type: 'image', label: 'Image / Medya', defaultLabel: 'Görsel Alanı', category: 'content' },
-  { type: 'badge', label: 'Badge / Etiket', defaultLabel: 'Durum Etiketi', category: 'content' },
-  { type: 'state', label: 'Empty / Loading', defaultLabel: 'Boş Durum', category: 'content' },
+  { type: 'header', label: 'Header / AppBar', defaultLabel: 'Top Header', category: 'layout' },
+  { type: 'nav', label: 'Tab Bar / Nav', defaultLabel: 'Bottom Navigation', category: 'layout' },
+  { type: 'sidebar', label: 'Sidebar / Drawer', defaultLabel: 'Sidebar Menu', category: 'layout' },
+  { type: 'section', label: 'Section / Box', defaultLabel: 'Section', category: 'layout' },
+  { type: 'modal', label: 'Modal / Sheet', defaultLabel: 'Confirmation Modal', category: 'layout' },
+  { type: 'button', label: 'Button', defaultLabel: 'Continue', category: 'content' },
+  { type: 'input', label: 'Input / Form', defaultLabel: 'Text Input', category: 'content' },
+  { type: 'card', label: 'Card', defaultLabel: 'Content Card', category: 'content' },
+  { type: 'list', label: 'List / Table', defaultLabel: 'Item List', category: 'content' },
+  { type: 'text', label: 'Text / Heading', defaultLabel: 'Description Text', category: 'content' },
+  { type: 'image', label: 'Image / Media', defaultLabel: 'Media Placeholder', category: 'content' },
+  { type: 'badge', label: 'Badge / Tag', defaultLabel: 'Status Badge', category: 'content' },
+  { type: 'state', label: 'Empty / Loading', defaultLabel: 'Empty State', category: 'content' },
 ];

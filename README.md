@@ -1,27 +1,38 @@
 # Design for AI
 
-Web ve mobil arayüzler için **local-first, AI-dostu wireframe ve kullanıcı akışı (user flow)** planlama aracı.
+A **local-first, open-source, AI-friendly wireframe and user flow planning studio** for web and mobile applications.
 
-## Özellikler (v1.0)
-- **Tek Sonsuz Canvas + Akış Grupları:** Akışları başlıklı çerçevelere sar, uzaklaşınca tüm akışı, yakınlaşınca ekran içi UI bloklarını gör.
-- **Ekran Tekrarı (Linked Instances):** Aynı ekranı birden fazla akışta bağlı referans olarak kullan veya bağımsız kopyaya ayır.
-- **Basit UI Blokları & Reusable Components:** Blokları ekrana sürükle-bırak, ortak parçaları komponent yap ve hangi ekranlarda kullanıldığını tek tıkla vurgula.
-- **Notlar & Açık Sorular:** Brainstorm sırasında belirsiz kalan kararları işaretle, sol panelden tek tıkla ilgili ekrana odaklan.
-- **Lokal AI Companion:** Kurulu **Antigravity CLI (`agy`)** veya **Claude Code (`claude`)** üzerinden konuşarak canvas'a akış, ekran, blok, ok ve açık soru ekle (Undo destekli).
-- **AI-Ready Export + Skill:** Otomatik `flow.md` & `flow.json` çıktısı + kodlama ajanları için hazır `skills/design-for-ai/SKILL.md`.
+Plan screens, user journeys, reusable components, and open product questions on an infinite canvas — collaborate with your local AI CLI subscriptions (`agy`, `claude`) to generate flows conversationally, and export clean Markdown + JSON specs ready for coding agents.
 
-## Kurulum & Çalıştırma
+## Features (v1.0)
+- **Single Infinite Canvas + Flow Grouping:** Wrap user journeys inside titled, color-coded flow frames. Zoom out for the full journey, zoom in for wireframe block details.
+- **Linked Screen Instances:** Reuse the same screen across multiple flows as linked references (with placement-specific state labels) or detach into independent copies.
+- **Simple Wireframe Blocks & Reusable Components:** Drag-and-drop UI primitives onto mobile or web screens, promote blocks into reusable components, and highlight every screen using a component in one click.
+- **Notes & Open Questions:** Track undecided product questions right on screens, groups, or sticky notes, and jump straight to any question on the canvas.
+- **Local AI Companion:** Powered by your locally installed CLI subscriptions — **Antigravity CLI (`agy`)** and **Claude Code (`claude`)** (extensible adapter architecture for **Codex CLI** in v1.5). Streaming chat applies validated canvas operations with full Undo/Redo support.
+- **AI-Ready Export + Companion Skill:** Automatically exports `flow.md` and `flow.json` and includes a ready-to-use coding agent skill at `skills/design-for-ai/SKILL.md`.
+- **Multi-Language UI (i18n):** Full English (`EN`) and Turkish (`TR`) interface support with one-click switching.
+
+## Quick Start
+
+### Prerequisites
+- Node.js `>= 20`
+- At least one supported local AI CLI signed in (optional for manual drawing):
+  - **Antigravity CLI (`agy`)**
+  - **Claude Code (`claude`)**
+
+### Run Locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-- **Web Arayüzü:** http://localhost:5173
-- **Lokal Sunucu:** http://localhost:3001
-- **Proje Dosyaları (v1):** `./data/projects/<proje-adi>/`
+- **Web Studio:** http://localhost:5173
+- **Local Server:** http://localhost:3001
+- **Local Project Data (v1):** `./data/projects/<project-slug>/`
 
-## Dokümanlar
-- `docs/PRD.md` — Ürün gereksinimleri ve yol haritası
-- `docs/IMPLEMENTATION_PLAN.md` — Geliştirme planı
-- `skills/design-for-ai/SKILL.md` — Kodlama ajanları için skill şablonu
+## Documentation
+- [docs/PRD.md](./docs/PRD.md) — Product Requirements Document & roadmap
+- [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md) — Architecture & phased implementation plan
+- [skills/design-for-ai/SKILL.md](./skills/design-for-ai/SKILL.md) — Companion skill for AI coding agents

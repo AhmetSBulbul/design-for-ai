@@ -21,7 +21,7 @@ export function exportProjectToMarkdown(project: Project): string {
   lines.push('## 1. Reusable Components');
   lines.push('');
   if (project.components.length === 0) {
-    lines.push('_Henüz yeniden kullanılabilir komponent tanımlanmadı._');
+    lines.push('_No reusable components defined yet._');
   } else {
     for (const comp of project.components) {
       const usedInScreens = Object.values(project.screens)
@@ -132,7 +132,7 @@ export function exportProjectToMarkdown(project: Project): string {
 
     const members = project.placements.filter((p) => p.groupId === group.id);
     if (members.length === 0) {
-      lines.push('_Bu akış grubunda henüz ekran yok._');
+      lines.push('_No screens in this flow group yet._');
       lines.push('');
     } else {
       for (const pl of members) {
@@ -156,7 +156,7 @@ export function exportProjectToMarkdown(project: Project): string {
   lines.push('## 4. Open Questions & Unresolved Decisions');
   lines.push('');
   if (openQuestions.length === 0) {
-    lines.push('_Çözülmemiş açık soru yok._');
+    lines.push('_No unresolved open questions._');
   } else {
     for (const q of openQuestions) {
       const targetInfo = q.targetId ? ` _(target: \`${q.targetType}:${q.targetId}\`)_` : '';

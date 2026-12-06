@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   FlowEdgeStyleSchema,
   GroupColorSchema,
+  Locale,
   NoteStatusSchema,
   NoteTargetTypeSchema,
   Project,
@@ -123,9 +124,11 @@ function genId(prefix: string): string {
 export function applyCanvasActions(
   current: Project,
   actions: CanvasAction[],
+  locale: Locale = 'en',
 ): { project: Project; summary: string[] } {
   const next: Project = structuredClone(current);
   const summary: string[] = [];
+  const isTr = locale === 'tr';
 
   const screenToPlacement = new Map<string, string>();
   for (const p of next.placements) {
@@ -189,7 +192,9 @@ export function applyCanvasActions(
         if (exists) {
           exists.title = action.title;
           if (action.description !== undefined) exists.description = action.description;
-          summary.push(`Akış grubu güncellendi: ${action.title}`);
+          summary.push(
+            isTr ? `Akış grubu güncellendi: ${action.title}` : `Updated flow group: ${action.title}`,
+          );
           break;
         }
         const y = action.y ?? nextGroupY();
@@ -204,7 +209,7 @@ export function applyCanvasActions(
           width: action.width ?? 820,
           height: action.height ?? 500,
         });
-        summary.push(`Akış grubu eklendi: ${action.title}`);
+        summary.push(isTr ? `Akış grubu eklendi: ${action.title}` : `Added flow group: ${action.title}`);
         break;
       }
 
@@ -244,7 +249,11 @@ export function applyCanvasActions(
           stateLabel: action.stateLabel,
         });
         screenToPlacement.set(screenId, placementId);
-        summary.push(`Ekran eklendi: ${action.name} (${action.platform})`);
+        summary.push(
+          isTr
+            ? `Ekran eklendi: ${action.name} (${action.platform})`
+            : `Added screen: ${action.name} (${action.platform})`,
+        );
         break;
       }
 
@@ -266,7 +275,9 @@ export function applyCanvasActions(
           stateLabel: action.stateLabel,
           instanceNote: action.instanceNote,
         });
-        summary.push(`Ekran referansı eklendi: ${screen.name}`);
+        summary.push(
+          isTr ? `Ekran referansı eklendi: ${screen.name}` : `Added screen instance: ${screen.name}`,
+        );
         break;
       }
 
@@ -277,7 +288,7 @@ export function applyCanvasActions(
         if (action.route !== undefined) screen.route = action.route;
         if (action.description !== undefined) screen.description = action.description;
         if (action.platform) screen.platform = action.platform;
-        summary.push(`Ekran güncellendi: ${screen.name}`);
+        summary.push(isTr ? `Ekran güncellendi: ${screen.name}` : `Updated screen: ${screen.name}`);
         break;
       }
 
@@ -292,7 +303,11 @@ export function applyCanvasActions(
           componentId: action.componentId ?? null,
           variant: action.variant,
         });
-        summary.push(`Blok eklendi (${screen.name}): ${action.label}`);
+        summary.push(
+          isTr
+            ? `Blok eklendi (${screen.name}): ${action.label}`
+            : `Added block (${screen.name}): ${action.label}`,
+        );
         break;
       }
 
@@ -310,10 +325,14 @@ export function applyCanvasActions(
           condition: action.condition,
           style: action.style ?? 'solid',
         });
-        const srcScreen = next.screens[next.placements.find((p) => p.id === sourceId)?.screenId ?? ''];
-        const tgtScreen = next.screens[next.placements.find((p) => p.id === targetId)?.screenId ?? ''];
+        const srcScreen =
+          next.screens[next.placements.find((p) => p.id === sourceId)?.screenId ?? ''];
+        const tgtScreen =
+          next.screens[next.placements.find((p) => p.id === targetId)?.screenId ?? ''];
         summary.push(
-          `Akış bağlandı: ${srcScreen?.name ?? sourceId} → ${tgtScreen?.name ?? targetId}`,
+          isTr
+            ? `Akış bağlandı: ${srcScreen?.name ?? sourceId} → ${tgtScreen?.name ?? targetId}`
+            : `Connected flow: ${srcScreen?.name ?? sourceId} → ${tgtScreen?.name ?? targetId}`,
         );
         break;
       }
@@ -329,7 +348,9 @@ export function applyCanvasActions(
           propsHint: action.propsHint,
           color: action.color ?? 'violet',
         });
-        summary.push(`Komponent eklendi: ${action.name}`);
+        summary.push(
+          isTr ? `Komponent eklendi: ${action.name}` : `Added component: ${action.name}`,
+        );
         break;
       }
 
@@ -347,8 +368,16 @@ export function applyCanvasActions(
           y: action.targetType === 'canvas' ? (action.y ?? nextGroupY()) : action.y,
           createdAt: new Date().toISOString(),
         });
-        const kindLabel = action.status === 'open_question' ? 'Açık soru' : 'Not';
-        summary.push(`${kindLabel} eklendi: ${action.title ?? action.content.slice(0, 40)}`);
+        const label = action.title ?? action.content.slice(0, 40);
+        summary.push(
+          action.status === 'open_question'
+            ? isTr
+              ? `Açık soru eklendi: ${label}`
+              : `Added open question: ${label}`
+            : isTr
+              ? `Not eklendi: ${label}`
+              : `Added note: ${label}`,
+        );
         break;
       }
 
@@ -357,9 +386,11 @@ export function applyCanvasActions(
         if (!note) break;
         note.status = 'resolved';
         if (action.resolution) {
-          note.content = `${note.content}\n[Karar]: ${action.resolution}`;
+          note.content = `${note.content}\n[${isTr ? 'Karar' : 'Decision'}]: ${action.resolution}`;
         }
-        summary.push(`Not çözüldü: ${note.title ?? note.id}`);
+        summary.push(
+          isTr ? `Not çözüldü: ${note.title ?? note.id}` : `Resolved note: ${note.title ?? note.id}`,
+        );
         break;
       }
     }

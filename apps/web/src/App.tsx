@@ -6,12 +6,14 @@ import { LeftPanel } from './components/panels/LeftPanel';
 import { ProjectModal } from './components/panels/ProjectModal';
 import { RightPanel } from './components/panels/RightPanel';
 import { TopBar } from './components/panels/TopBar';
+import { useI18n } from './i18n';
 import { useAppStore } from './store/useAppStore';
 
 export function App() {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const loading = useAppStore((s) => s.loading);
   const theme = useAppStore((s) => s.theme);
+  const { locale, dict } = useI18n();
 
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -23,6 +25,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -38,7 +44,7 @@ export function App() {
           {loading ? (
             <div className="flex h-full w-full items-center justify-center gap-2 text-xs text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
-              <span>Yükleniyor...</span>
+              <span>{dict.app.loading}</span>
             </div>
           ) : (
             <FlowCanvas />

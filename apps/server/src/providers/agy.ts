@@ -11,7 +11,7 @@ function killProcessGroup(pid: number | undefined) {
     try {
       process.kill(pid, 'SIGTERM');
     } catch {
-      // already exited
+      // Process already exited
     }
   }
 }
@@ -41,10 +41,10 @@ export class AntigravityCliProvider implements CliProvider {
   ): Promise<string> {
     const binPath = await resolveBinary(this.command);
     if (!binPath) {
-      throw new Error('Antigravity CLI bulunamadı (`agy` PATH içinde değil).');
+      throw new Error('Antigravity CLI not found (`agy` is not in PATH).');
     }
 
-    callbacks.onStatus?.('Antigravity CLI başlatılıyor...');
+    callbacks.onStatus?.('starting');
 
     return new Promise<string>((resolve, reject) => {
       const child = spawn(
@@ -94,12 +94,12 @@ export class AntigravityCliProvider implements CliProvider {
       };
 
       const onAbort = () => {
-        finishReject(new Error('İstek iptal edildi.'));
+        finishReject(new Error('Request aborted.'));
       };
       signal?.addEventListener('abort', onAbort, { once: true });
 
       const timeoutId = setTimeout(() => {
-        finishReject(new Error('Antigravity CLI zaman aşımına uğradı (125sn).'));
+        finishReject(new Error('Antigravity CLI timed out after 125s.'));
       }, 125_000);
 
       const handleLine = (rawLine: string) => {
@@ -111,16 +111,24 @@ export class AntigravityCliProvider implements CliProvider {
           sawStructuredOutput = true;
 
           if (parsed.event === 'init') {
-            callbacks.onStatus?.('Antigravity yanıt üretiyor...');
+            callbacks.onStatus?.('generating');
             return;
           }
 
-          if (parsed.event === 'step_update' && parsed.step_update && typeof parsed.step_update === 'object') {
+          if (
+            parsed.event === 'step_update' &&
+            parsed.step_update &&
+            typeof parsed.step_update === 'object'
+          ) {
             const step = parsed.step_update as {
               step_type?: string;
               text_delta?: string;
             };
-            if (step.step_type === 'agent_response' && typeof step.text_delta === 'string' && step.text_delta) {
+            if (
+              step.step_type === 'agent_response' &&
+              typeof step.text_delta === 'string' &&
+              step.text_delta
+            ) {
               fullText += step.text_delta;
               callbacks.onDelta(step.text_delta);
             }
@@ -163,7 +171,7 @@ export class AntigravityCliProvider implements CliProvider {
       });
 
       child.on('error', (err) => {
-        finishReject(new Error(`Antigravity CLI çalıştırılamadı: ${err.message}`));
+        finishReject(new Error(`Failed to spawn Antigravity CLI: ${err.message}`));
       });
 
       child.on('close', (code) => {
@@ -173,8 +181,8 @@ export class AntigravityCliProvider implements CliProvider {
         }
         if (settled) return;
         if (code !== 0 && !fullText.trim()) {
-          const detail = stderrBuffer.trim().slice(0, 400) || `çıkış kodu ${code}`;
-          finishReject(new Error(`Antigravity CLI hata verdi: ${detail}`));
+          const detail = stderrBuffer.trim().slice(0, 400) || `exit code ${code}`;
+          finishReject(new Error(`Antigravity CLI failed: ${detail}`));
           return;
         }
         finishResolve(fullText.trim());

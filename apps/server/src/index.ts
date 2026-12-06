@@ -7,7 +7,12 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
-import { AiProviderIdSchema, PlatformSchema, ProjectSchema } from '@design-for-ai/shared';
+import {
+  AiProviderIdSchema,
+  LocaleSchema,
+  PlatformSchema,
+  ProjectSchema,
+} from '@design-for-ai/shared';
 import {
   createProject,
   deleteProject,
@@ -57,13 +62,14 @@ const CreateProjectBodySchema = z.object({
   description: z.string().optional(),
   platform: PlatformSchema.optional(),
   starter: z.boolean().optional(),
+  locale: LocaleSchema.optional(),
 });
 
 app.post('/api/projects', async (c) => {
   const body = await c.req.json();
   const parsed = CreateProjectBodySchema.safeParse(body);
   if (!parsed.success) {
-    return c.json({ error: 'Geçersiz proje bilgisi', issues: parsed.error.issues }, 400);
+    return c.json({ error: 'Invalid project payload', issues: parsed.error.issues }, 400);
   }
   const project = await createProject(parsed.data);
   return c.json({ project }, 201);
@@ -73,7 +79,7 @@ app.get('/api/projects/:slug', async (c) => {
   const slug = c.req.param('slug');
   try {
     const project = await getProject(slug);
-    if (!project) return c.json({ error: 'Proje bulunamadı' }, 404);
+    if (!project) return c.json({ error: 'Project not found' }, 404);
     return c.json({ project });
   } catch (err: unknown) {
     return c.json({ error: (err as Error).message }, 400);
@@ -95,7 +101,7 @@ app.delete('/api/projects/:slug', async (c) => {
   const slug = c.req.param('slug');
   try {
     const deleted = await deleteProject(slug);
-    if (!deleted) return c.json({ error: 'Proje bulunamadı' }, 404);
+    if (!deleted) return c.json({ error: 'Project not found' }, 404);
     return c.json({ ok: true });
   } catch (err: unknown) {
     return c.json({ error: (err as Error).message }, 400);
@@ -106,7 +112,7 @@ app.get('/api/projects/:slug/export', async (c) => {
   const slug = c.req.param('slug');
   try {
     const exported = await exportProjectFiles(slug);
-    if (!exported) return c.json({ error: 'Proje bulunamadı' }, 404);
+    if (!exported) return c.json({ error: 'Project not found' }, 404);
     return c.json(exported);
   } catch (err: unknown) {
     return c.json({ error: (err as Error).message }, 400);
@@ -117,6 +123,7 @@ const AiChatBodySchema = z.object({
   provider: AiProviderIdSchema.default('agy'),
   message: z.string().min(1),
   project: ProjectSchema,
+  locale: LocaleSchema.optional(),
   history: z
     .array(
       z.object({
@@ -131,17 +138,18 @@ app.post('/api/ai/chat', async (c) => {
   const body = await c.req.json();
   const parsed = AiChatBodySchema.safeParse(body);
   if (!parsed.success) {
-    return c.json({ error: 'Geçersiz sohbet isteği', issues: parsed.error.issues }, 400);
+    return c.json({ error: 'Invalid chat request', issues: parsed.error.issues }, 400);
   }
 
   const provider = getProvider(parsed.data.provider);
   if (!provider) {
-    return c.json({ error: `Sağlayıcı bu sürümde desteklenmiyor: ${parsed.data.provider}` }, 400);
+    return c.json({ error: `Provider not supported in v1: ${parsed.data.provider}` }, 400);
   }
 
   const prompt = buildCompanionPrompt({
     project: parsed.data.project,
     message: parsed.data.message,
+    locale: parsed.data.locale,
     history: parsed.data.history,
   });
 

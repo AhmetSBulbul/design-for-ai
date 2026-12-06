@@ -1,7 +1,9 @@
 import {
+  AlertTriangle,
   Check,
   Download,
   FolderPlus,
+  Globe,
   Loader2,
   Moon,
   PanelLeft,
@@ -11,8 +13,8 @@ import {
   Sun,
   Trash2,
   Undo2,
-  AlertTriangle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
 interface TopBarProps {
@@ -21,6 +23,7 @@ interface TopBarProps {
 }
 
 export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
+  const { locale, setLocale, dict, fmt } = useI18n();
   const projects = useAppStore((s) => s.projects);
   const activeProject = useAppStore((s) => s.activeProject);
   const openProject = useAppStore((s) => s.openProject);
@@ -45,7 +48,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
         <button
           type="button"
           onClick={() => setLeftPanelOpen(!leftPanelOpen)}
-          title="Sol Paneli Aç/Kapat"
+          title={dict.topBar.toggleLeftPanel}
           className={`rounded-lg p-1.5 transition ${
             leftPanelOpen
               ? 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
@@ -60,7 +63,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
             <Sparkles className="h-3.5 w-3.5" />
           </div>
           <span className="hidden text-sm font-bold tracking-tight text-slate-900 dark:text-white sm:inline">
-            Design for AI
+            {dict.app.brand}
           </span>
         </div>
 
@@ -73,7 +76,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
           }}
           className="max-w-[200px] truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         >
-          {projects.length === 0 && <option value="">Proje yok</option>}
+          {projects.length === 0 && <option value="">{dict.topBar.noProjects}</option>}
           {projects.map((p) => (
             <option key={p.slug} value={p.slug}>
               {p.name} ({p.screenCount})
@@ -84,22 +87,26 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenNewProject}
-          title="Yeni Proje"
+          title={dict.topBar.newProjectTitle}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <FolderPlus className="h-3.5 w-3.5 text-indigo-500" />
-          <span className="hidden md:inline">Yeni</span>
+          <span className="hidden md:inline">{dict.topBar.newProject}</span>
         </button>
 
         {activeProject && (
           <button
             type="button"
             onClick={() => {
-              if (window.confirm(`"${activeProject.name}" projesini silmek istediğine emin misin?`)) {
+              if (
+                window.confirm(
+                  fmt(dict.topBar.deleteProjectConfirm, { name: activeProject.name }),
+                )
+              ) {
                 void removeProject(activeProject.slug);
               }
             }}
-            title="Aktif Projeyi Sil"
+            title={dict.topBar.deleteProjectTitle}
             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -114,7 +121,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
             type="button"
             disabled={past.length === 0}
             onClick={undo}
-            title="Geri Al (Cmd+Z)"
+            title={dict.topBar.undoTitle}
             className="rounded-md p-1 text-slate-600 transition hover:bg-slate-100 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Undo2 className="h-3.5 w-3.5" />
@@ -123,7 +130,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
             type="button"
             disabled={future.length === 0}
             onClick={redo}
-            title="İleri Al (Cmd+Shift+Z)"
+            title={dict.topBar.redoTitle}
             className="rounded-md p-1 text-slate-600 transition hover:bg-slate-100 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Redo2 className="h-3.5 w-3.5" />
@@ -134,25 +141,25 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
           {savingState === 'saving' && (
             <>
               <Loader2 className="h-3 w-3 animate-spin text-indigo-500" />
-              <span>Kaydediliyor...</span>
+              <span>{dict.topBar.saving}</span>
             </>
           )}
           {savingState === 'saved' && (
             <>
               <Check className="h-3 w-3 text-emerald-500" />
-              <span>Kaydedildi</span>
+              <span>{dict.topBar.saved}</span>
             </>
           )}
           {savingState === 'error' && (
             <>
               <AlertTriangle className="h-3 w-3 text-rose-500" />
-              <span className="text-rose-500">Kayıt hatası</span>
+              <span className="text-rose-500">{dict.topBar.saveError}</span>
             </>
           )}
         </div>
       </div>
 
-      {/* Right: AI Shortcut, Export, Theme, Right Panel */}
+      {/* Right: AI Shortcut, Export, Language, Theme, Right Panel */}
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -163,7 +170,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
           className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
         >
           <Sparkles className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">AI Companion</span>
+          <span className="hidden sm:inline">{dict.topBar.aiCompanion}</span>
         </button>
 
         <button
@@ -173,13 +180,24 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
           className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-40 dark:bg-indigo-600 dark:hover:bg-indigo-500"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Export</span>
+          <span>{dict.topBar.export}</span>
+        </button>
+
+        {/* EN / TR Language Toggle */}
+        <button
+          type="button"
+          onClick={() => setLocale(locale === 'en' ? 'tr' : 'en')}
+          title={dict.topBar.switchLanguage}
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold uppercase text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          <Globe className="h-3.5 w-3.5 text-slate-400" />
+          <span>{locale}</span>
         </button>
 
         <button
           type="button"
           onClick={toggleTheme}
-          title="Tema Değiştir"
+          title={dict.topBar.toggleTheme}
           className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -188,7 +206,7 @@ export function TopBar({ onOpenNewProject, onOpenExport }: TopBarProps) {
         <button
           type="button"
           onClick={() => setRightPanelOpen(!rightPanelOpen)}
-          title="Sağ Paneli Aç/Kapat"
+          title={dict.topBar.toggleRightPanel}
           className={`rounded-lg p-1.5 transition ${
             rightPanelOpen
               ? 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
