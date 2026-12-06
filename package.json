@@ -1,0 +1,21 @@
+{
+  "name": "design-for-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first AI-friendly wireframe and user flow planning tool",
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm -w @design-for-ai/server run dev\" \"npm -w @design-for-ai/web run dev\"",
+    "build": "npm -w @design-for-ai/shared run build && npm -w @design-for-ai/server run build && npm -w @design-for-ai/web run build",
+    "typecheck": "npm -w @design-for-ai/shared run typecheck && npm -w @design-for-ai/server run typecheck && npm -w @design-for-ai/web run typecheck",
+    "start": "npm -w @design-for-ai/server run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
