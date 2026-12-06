@@ -16,10 +16,10 @@ function killProcessGroup(pid: number | undefined) {
   }
 }
 
-export class GeminiCliProvider implements CliProvider {
-  readonly id = 'gemini' as const;
-  readonly name = 'Gemini CLI';
-  readonly command = 'gemini';
+export class AntigravityCliProvider implements CliProvider {
+  readonly id = 'agy' as const;
+  readonly name = 'Antigravity CLI (agy)';
+  readonly command = 'agy';
   readonly supportedInV1 = true;
 
   async getStatus(): Promise<ProviderStatus> {
@@ -41,27 +41,30 @@ export class GeminiCliProvider implements CliProvider {
   ): Promise<string> {
     const binPath = await resolveBinary(this.command);
     if (!binPath) {
-      throw new Error('Gemini CLI bulunamadı (`gemini` PATH içinde değil).');
+      throw new Error('Antigravity CLI bulunamadı (`agy` PATH içinde değil).');
     }
 
-    callbacks.onStatus?.('Gemini CLI başlatılıyor...');
+    callbacks.onStatus?.('Antigravity CLI başlatılıyor...');
 
     return new Promise<string>((resolve, reject) => {
       const child = spawn(
         binPath,
         [
-          '--output-format=stream-json',
-          '--allowed-mcp-server-names=__none__',
           '-p',
           prompt,
+          '--output-format',
+          'stream-json',
+          '--disable-slash-commands',
+          '--mode',
+          'plan',
+          '--print-timeout',
+          '120s',
         ],
         {
           detached: true,
           env: {
             ...process.env,
             PATH: buildEnhancedPath(),
-            NO_BROWSER: 'true',
-            CI: 'true',
           },
           stdio: ['ignore', 'pipe', 'pipe'],
         },
@@ -96,30 +99,10 @@ export class GeminiCliProvider implements CliProvider {
       signal?.addEventListener('abort', onAbort, { once: true });
 
       const timeoutId = setTimeout(() => {
-        finishReject(
-          new Error(
-            'Gemini CLI zaman aşımına uğradı (120sn). Terminalde `gemini` oturumunun açık olduğunu kontrol et.',
-          ),
-        );
-      }, 120_000);
-
-      const checkAuthPrompt = (text: string): boolean => {
-        if (
-          text.includes('Please visit the following URL to authorize') ||
-          text.includes('Enter the authorization code')
-        ) {
-          finishReject(
-            new Error(
-              'Gemini CLI oturumu açık değil veya süresi dolmuş. Terminalde `gemini` yazıp Google hesabınla giriş yaptıktan sonra tekrar dene.',
-            ),
-          );
-          return true;
-        }
-        return false;
-      };
+        finishReject(new Error('Antigravity CLI zaman aşımına uğradı (125sn).'));
+      }, 125_000);
 
       const handleLine = (rawLine: string) => {
-        if (checkAuthPrompt(rawLine)) return;
         const line = rawLine.trim();
         if (!line) return;
 
@@ -127,33 +110,35 @@ export class GeminiCliProvider implements CliProvider {
           const parsed = JSON.parse(line) as Record<string, unknown>;
           sawStructuredOutput = true;
 
-          if (parsed.type === 'init') {
-            callbacks.onStatus?.('Gemini yanıt üretiyor...');
+          if (parsed.event === 'init') {
+            callbacks.onStatus?.('Antigravity yanıt üretiyor...');
             return;
           }
 
-          if (parsed.type === 'message' && parsed.role === 'assistant') {
-            const chunk = typeof parsed.content === 'string' ? parsed.content : '';
-            if (chunk) {
-              if (parsed.delta) {
-                fullText += chunk;
-                callbacks.onDelta(chunk);
-              } else if (!fullText) {
-                fullText = chunk;
-                callbacks.onDelta(chunk);
-              }
+          if (parsed.event === 'step_update' && parsed.step_update && typeof parsed.step_update === 'object') {
+            const step = parsed.step_update as {
+              step_type?: string;
+              text_delta?: string;
+            };
+            if (step.step_type === 'agent_response' && typeof step.text_delta === 'string' && step.text_delta) {
+              fullText += step.text_delta;
+              callbacks.onDelta(step.text_delta);
             }
             return;
           }
 
-          if (parsed.type === 'result' && typeof parsed.response === 'string' && !fullText) {
-            fullText = parsed.response;
-            callbacks.onDelta(parsed.response);
-            return;
-          }
-
-          if (parsed.type === 'error' && typeof parsed.message === 'string') {
-            stderrBuffer += `\n${parsed.message}`;
+          if (parsed.event === 'result' && parsed.result && typeof parsed.result === 'object') {
+            const res = parsed.result as {
+              status?: string;
+              response?: string;
+              error?: string;
+            };
+            if (res.status && res.status !== 'SUCCESS' && res.error) {
+              stderrBuffer += `\n${res.error}`;
+            } else if (typeof res.response === 'string' && !fullText) {
+              fullText = res.response;
+              callbacks.onDelta(res.response);
+            }
           }
         } catch {
           if (!sawStructuredOutput) {
@@ -165,9 +150,7 @@ export class GeminiCliProvider implements CliProvider {
       };
 
       child.stdout.on('data', (data: Buffer) => {
-        const chunk = data.toString('utf-8');
-        if (checkAuthPrompt(chunk)) return;
-        stdoutBuffer += chunk;
+        stdoutBuffer += data.toString('utf-8');
         const lines = stdoutBuffer.split(/\r?\n/);
         stdoutBuffer = lines.pop() ?? '';
         for (const line of lines) {
@@ -176,13 +159,11 @@ export class GeminiCliProvider implements CliProvider {
       });
 
       child.stderr.on('data', (data: Buffer) => {
-        const chunk = data.toString('utf-8');
-        if (checkAuthPrompt(chunk)) return;
-        stderrBuffer += chunk;
+        stderrBuffer += data.toString('utf-8');
       });
 
       child.on('error', (err) => {
-        finishReject(new Error(`Gemini CLI çalıştırılamadı: ${err.message}`));
+        finishReject(new Error(`Antigravity CLI çalıştırılamadı: ${err.message}`));
       });
 
       child.on('close', (code) => {
@@ -193,7 +174,7 @@ export class GeminiCliProvider implements CliProvider {
         if (settled) return;
         if (code !== 0 && !fullText.trim()) {
           const detail = stderrBuffer.trim().slice(0, 400) || `çıkış kodu ${code}`;
-          finishReject(new Error(`Gemini CLI hata verdi: ${detail}`));
+          finishReject(new Error(`Antigravity CLI hata verdi: ${detail}`));
           return;
         }
         finishResolve(fullText.trim());

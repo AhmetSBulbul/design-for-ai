@@ -7,7 +7,7 @@ Web ve mobil arayüzler için **local-first, AI-dostu wireframe ve kullanıcı a
 - **Ekran Tekrarı (Linked Instances):** Aynı ekranı birden fazla akışta bağlı referans olarak kullan veya bağımsız kopyaya ayır.
 - **Basit UI Blokları & Reusable Components:** Blokları ekrana sürükle-bırak, ortak parçaları komponent yap ve hangi ekranlarda kullanıldığını tek tıkla vurgula.
 - **Notlar & Açık Sorular:** Brainstorm sırasında belirsiz kalan kararları işaretle, sol panelden tek tıkla ilgili ekrana odaklan.
-- **Lokal AI Companion:** Kurulu **Gemini CLI (`gemini`)** veya **Claude Code (`claude`)** üzerinden konuşarak canvas'a akış, ekran, blok, ok ve açık soru ekle (Undo destekli).
+- **Lokal AI Companion:** Kurulu **Antigravity CLI (`agy`)** veya **Claude Code (`claude`)** üzerinden konuşarak canvas'a akış, ekran, blok, ok ve açık soru ekle (Undo destekli).
 - **AI-Ready Export + Skill:** Otomatik `flow.md` & `flow.json` çıktısı + kodlama ajanları için hazır `skills/design-for-ai/SKILL.md`.
 
 ## Kurulum & Çalıştırma

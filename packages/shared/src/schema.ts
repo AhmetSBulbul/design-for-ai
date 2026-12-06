@@ -157,7 +157,7 @@ export const ProjectSummarySchema = z.object({
 });
 export type ProjectSummary = z.infer<typeof ProjectSummarySchema>;
 
-export const AiProviderIdSchema = z.enum(['gemini', 'claude', 'codex']);
+export const AiProviderIdSchema = z.enum(['agy', 'claude', 'codex']);
 export type AiProviderId = z.infer<typeof AiProviderIdSchema>;
 
 export const ProviderStatusSchema = z.object({

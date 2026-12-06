@@ -114,7 +114,7 @@ app.get('/api/projects/:slug/export', async (c) => {
 });
 
 const AiChatBodySchema = z.object({
-  provider: AiProviderIdSchema.default('gemini'),
+  provider: AiProviderIdSchema.default('agy'),
   message: z.string().min(1),
   project: ProjectSchema,
   history: z

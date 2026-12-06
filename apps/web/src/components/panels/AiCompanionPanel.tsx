@@ -32,7 +32,7 @@ export function AiCompanionPanel() {
   const applyAiActions = useAppStore((s) => s.applyAiActions);
   const undo = useAppStore((s) => s.undo);
 
-  const [selectedProvider, setSelectedProvider] = useState<AiProviderId>('gemini');
+  const [selectedProvider, setSelectedProvider] = useState<AiProviderId>('agy');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
