@@ -1,20 +1,7 @@
-import { spawn } from 'node:child_process';
 import { ProviderStatus } from '@design-for-ai/shared';
-import { buildEnhancedPath, resolveBinary } from './resolveBinary.js';
+import { killProcessTree, spawnCliProcess } from './processUtils.js';
+import { resolveBinary } from './resolveBinary.js';
 import { CliProvider, CliStreamCallbacks } from './types.js';
-
-function killProcessGroup(pid: number | undefined) {
-  if (!pid) return;
-  try {
-    process.kill(-pid, 'SIGTERM');
-  } catch {
-    try {
-      process.kill(pid, 'SIGTERM');
-    } catch {
-      // Process already exited
-    }
-  }
-}
 
 export class ClaudeCodeProvider implements CliProvider {
   readonly id = 'claude' as const;
@@ -47,18 +34,13 @@ export class ClaudeCodeProvider implements CliProvider {
     callbacks.onStatus?.('starting');
 
     return new Promise<string>((resolve, reject) => {
-      const child = spawn(
-        binPath,
-        ['-p', prompt, '--output-format', 'stream-json', '--verbose'],
-        {
-          detached: true,
-          env: {
-            ...process.env,
-            PATH: buildEnhancedPath(),
-          },
-          stdio: ['ignore', 'pipe', 'pipe'],
-        },
-      );
+      const child = spawnCliProcess(binPath, [
+        '-p',
+        prompt,
+        '--output-format',
+        'stream-json',
+        '--verbose',
+      ]);
 
       let fullText = '';
       let stdoutBuffer = '';
@@ -71,7 +53,7 @@ export class ClaudeCodeProvider implements CliProvider {
         settled = true;
         clearTimeout(timeoutId);
         signal?.removeEventListener('abort', onAbort);
-        killProcessGroup(child.pid);
+        killProcessTree(child.pid);
         reject(err);
       };
 
@@ -140,7 +122,7 @@ export class ClaudeCodeProvider implements CliProvider {
         }
       };
 
-      child.stdout.on('data', (data: Buffer) => {
+      child.stdout?.on('data', (data: Buffer) => {
         stdoutBuffer += data.toString('utf-8');
         const lines = stdoutBuffer.split(/\r?\n/);
         stdoutBuffer = lines.pop() ?? '';
@@ -149,7 +131,7 @@ export class ClaudeCodeProvider implements CliProvider {
         }
       });
 
-      child.stderr.on('data', (data: Buffer) => {
+      child.stderr?.on('data', (data: Buffer) => {
         stderrBuffer += data.toString('utf-8');
       });
 

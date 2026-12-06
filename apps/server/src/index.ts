@@ -201,7 +201,8 @@ app.post('/api/ai/chat', async (c) => {
 
 // Serve built web frontend in production mode
 if (fs.existsSync(WEB_DIST_DIR)) {
-  app.use('/*', serveStatic({ root: path.relative(process.cwd(), WEB_DIST_DIR) }));
+  const staticRoot = path.relative(process.cwd(), WEB_DIST_DIR).replace(/\\/g, '/');
+  app.use('/*', serveStatic({ root: staticRoot }));
   app.get('*', (c) => {
     const html = fs.readFileSync(path.join(WEB_DIST_DIR, 'index.html'), 'utf-8');
     return c.html(html);

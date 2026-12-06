@@ -39,7 +39,7 @@ This file defines repository-wide standards for AI coding agents (Antigravity, C
 ### Local AI CLI Provider Rules
 - All AI integrations live behind `CliProvider` in `apps/server/src/providers/`.
 - **Official CLI subprocesses only:** Invoke user-installed binaries (`agy`, `claude`, and future `codex`) via `child_process.spawn`. Never scrape, reverse-engineer, or store provider OAuth tokens.
-- Always spawn CLI subprocesses with `detached: true` and clean up the entire process group on abort or timeout so grandchild processes never leak.
+- Always use the cross-platform helpers in `apps/server/src/providers/processUtils.ts` (`spawnCliProcess`, `killProcessTree`) so macOS, Linux, and Windows clean up grandchild processes properly on abort or timeout.
 - Keep AI Companion prompt instructions tool-free (text + fenced `json:canvas-actions` block only) so chat interactions mutate canvas state through validated, undoable `CanvasAction` operations.
 
 ---

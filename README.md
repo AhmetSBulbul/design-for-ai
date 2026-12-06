@@ -91,6 +91,7 @@ Design for AI runs **100% locally** and invokes your officially installed CLI to
 ## Quick Start
 
 ### Prerequisites
+- **OS:** macOS, Linux, or Windows
 - **Node.js** `>= 20`
 - *(Optional, for AI Companion)* Sign in once to a supported local CLI (`agy` or `claude`) in your terminal.
 
