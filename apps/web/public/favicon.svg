@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="55%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="100%" stop-color="#EEF2FF" stop-opacity="0.92" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#bgGrad)" />
+  <rect x="6.75" y="6.75" width="106.5" height="106.5" rx="25.25" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <!-- Subtle dot grid accents -->
+  <circle cx="24" cy="24" r="1.5" fill="#FFFFFF" fill-opacity="0.22" />
+  <circle cx="96" cy="96" r="1.5" fill="#FFFFFF" fill-opacity="0.22" />
+
+  <!-- Left wireframe screen card -->
+  <rect x="20" y="30" width="32" height="52" rx="7" fill="url(#cardGrad)" />
+  <rect x="25" y="37" width="14" height="3.5" rx="1.75" fill="#6366F1" fill-opacity="0.45" />
+  <rect x="25" y="45" width="22" height="12" rx="3" fill="#C7D2FE" />
+  <rect x="25" y="61" width="22" height="5" rx="2.5" fill="#E0E7FF" />
+  <rect x="25" y="70" width="22" height="6.5" rx="3.25" fill="#4F46E5" />
+
+  <!-- Flow connector arrow from button to right screen -->
+  <path d="M52 73 C60 73, 59 54, 67 54" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none" />
+  <path d="M64 49.5 L69 54 L64 58.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+
+  <!-- Right wireframe screen card -->
+  <rect x="69" y="38" width="31" height="50" rx="7" fill="url(#cardGrad)" />
+  <rect x="74" y="45" width="15" height="3.5" rx="1.75" fill="#6366F1" fill-opacity="0.45" />
+  <rect x="74" y="53" width="21" height="9" rx="3" fill="#DDD6FE" />
+  <rect x="74" y="66" width="21" height="9" rx="3" fill="#E0E7FF" />
+  <rect x="74" y="79" width="13" height="3.5" rx="1.75" fill="#A5B4FC" />
+
+  <!-- AI Sparkle badge top-right -->
+  <path
+    d="M89 18 L91.4 24.6 L98 27 L91.4 29.4 L89 36 L86.6 29.4 L80 27 L86.6 24.6 Z"
+    fill="#FDE68A"
+  />
+</svg>

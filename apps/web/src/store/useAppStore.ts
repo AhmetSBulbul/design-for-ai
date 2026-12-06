@@ -178,6 +178,7 @@ function genId(prefix: string): string {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let bootstrapPromise: Promise<void> | null = null;
 
 function scheduleSave(get: () => AppState, set: (partial: Partial<AppState>) => void) {
   if (saveTimer) clearTimeout(saveTimer);
@@ -257,36 +258,40 @@ export const useAppStore = create<AppState>((set, get) => {
     focusRequest: null,
 
     bootstrap: async () => {
-      set({ loading: true });
-      try {
-        const [providers, projects] = await Promise.all([fetchProviders(), fetchProjects()]);
-        set({ providers, projects });
+      if (bootstrapPromise) return bootstrapPromise;
+      bootstrapPromise = (async () => {
+        set({ loading: true });
+        try {
+          const [providers, projects] = await Promise.all([fetchProviders(), fetchProjects()]);
+          set({ providers, projects });
 
-        if (projects.length > 0) {
-          const first = await fetchProject(projects[0].slug);
-          set({ activeProject: first, past: [], future: [], selection: null });
-        } else {
-          const locale = get().locale;
-          const dict = getDictionary(locale);
-          const starter = await createProjectApi({
-            name: dict.app.starterProjectName,
-            description: dict.app.starterProjectDescription,
-            platform: 'mobile',
-            starter: true,
-            locale,
-          });
-          const refreshed = await fetchProjects();
-          set({
-            activeProject: starter,
-            projects: refreshed,
-            past: [],
-            future: [],
-            selection: null,
-          });
+          if (projects.length > 0) {
+            const first = await fetchProject(projects[0].slug);
+            set({ activeProject: first, past: [], future: [], selection: null });
+          } else {
+            const locale = get().locale;
+            const dict = getDictionary(locale);
+            const starter = await createProjectApi({
+              name: dict.app.starterProjectName,
+              description: dict.app.starterProjectDescription,
+              platform: 'mobile',
+              starter: true,
+              locale,
+            });
+            const refreshed = await fetchProjects();
+            set({
+              activeProject: starter,
+              projects: refreshed,
+              past: [],
+              future: [],
+              selection: null,
+            });
+          }
+        } finally {
+          set({ loading: false });
         }
-      } finally {
-        set({ loading: false });
-      }
+      })();
+      return bootstrapPromise;
     },
 
     refreshProjects: async () => {
