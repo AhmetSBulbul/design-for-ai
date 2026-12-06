@@ -196,6 +196,8 @@ function scheduleSave(get: () => AppState, set: (partial: Partial<AppState>) => 
 
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
+  const param = new URLSearchParams(window.location.search).get('theme');
+  if (param === 'dark' || param === 'light') return param;
   const stored = window.localStorage.getItem('design-for-ai-theme');
   if (stored === 'dark' || stored === 'light') return stored;
   return 'light';
@@ -203,6 +205,8 @@ function getInitialTheme(): 'light' | 'dark' {
 
 function getInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'en';
+  const param = new URLSearchParams(window.location.search).get('lang');
+  if (param === 'en' || param === 'tr') return param;
   const stored = window.localStorage.getItem('design-for-ai-locale');
   if (stored === 'en' || stored === 'tr') return stored;
   return window.navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
